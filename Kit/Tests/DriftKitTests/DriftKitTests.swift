@@ -270,9 +270,9 @@ private func answer(_ pieces: [(String, String, DriftKit.Category)]) -> Sorting.
 @Suite struct Isles {
     private func isle(_ entries: [Entry], claim: Double = 8) -> Isle {
         let profile = Profile(claim: claim, interval: 60, began: at(28, 4))
-        let days = [Day(containing: at(28, 12)), Day(containing: at(29, 12))]
-        return Isle(audit: Report(entries: entries, days: days, profile: profile, now: at(29, 23)),
-                    today: Report(entries: entries, days: [days[1]], profile: profile, now: at(29, 23)))
+        let days = [Day(containing: at(28, 12), calendar: calendar), Day(containing: at(29, 12), calendar: calendar)]
+        return Isle(audit: Report(entries: entries, days: days, profile: profile, now: at(29, 23), calendar: calendar),
+                    today: Report(entries: entries, days: [days[1]], profile: profile, now: at(29, 23), calendar: calendar))
     }
 
     @Test func startsBare() {
