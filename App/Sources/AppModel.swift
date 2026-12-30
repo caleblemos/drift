@@ -304,6 +304,7 @@ final class AppModel {
         if let quietUntil, quietUntil <= .now { quiet(until: nil) } else { reschedule() }
         tide.refresh()
         rebuild()
+        if ready { LiveSky.shared.refresh() }
         if tide.locked, TideStore.takeKnock() { tab = .now; listen() }
         syncNow()
     }

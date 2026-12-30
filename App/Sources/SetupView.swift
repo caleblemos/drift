@@ -24,13 +24,13 @@ struct SetupView: View {
     }
 
     var body: some View {
-        let mood = Mood.at(.now)
+        let sky = LiveSky.shared.sky
         VStack(spacing: 0) {
             HStack {
                 if step > 0 {
                     Button { withAnimation(.snappy) { step -= 1 } } label: {
                         Image(systemName: "chevron.left").font(.system(size: 16, weight: .semibold)).frame(width: 44, height: 44)
-                            .background(.white.opacity(mood.words == .white ? 0.16 : 0.5), in: .circle)
+                            .background(.white.opacity(sky.isDark ? 0.16 : 0.5), in: .circle)
                     }
                     .buttonStyle(.plain).accessibilityLabel("Back")
                 }
@@ -47,7 +47,7 @@ struct SetupView: View {
                 default: page("When does day\u{00A0}1 start?", "Anything you say before then is a trial run and stays out of your stats.")
                 }
             }
-            .foregroundStyle(mood.words).transition(.opacity)
+            .foregroundStyle(sky.words).transition(.opacity)
             Spacer(minLength: 20)
             VStack(spacing: 20) {
                 switch step {
@@ -76,7 +76,7 @@ struct SetupView: View {
             .card()
         }
         .padding(.horizontal, 20).padding(.top, 6).padding(.bottom, 14)
-        .background { IslandScene(tide: step == 2 ? 0.9 : 0.1, mood: mood).animation(.easeInOut(duration: 2), value: step) }
+        .background { IslandScene(tide: step == 2 ? 0.9 : 0.1, sky: sky).animation(.easeInOut(duration: 2), value: step) }
     }
 
     private func page(_ title: String, _ detail: String) -> some View {
@@ -181,6 +181,12 @@ struct SettingsView: View {
                              : "Miss a check-in and these apps lock until you answer. “Try it now” locks them right away so you can see it.")
                     }
                     .disabled(model.tide.locked)
+                }
+                Section {
+                    LabeledContent("Weather", value: LiveSky.shared.isPlaced ? "Where you are" : "By the clock")
+                } footer: {
+                    Text(LiveSky.shared.isPlaced ? "The sky over your island is the one over you. Only your rough area is sent, to [Open-Meteo](https://open-meteo.com)."
+                         : "Allow location in iOS Settings > Apps > Drift and the island gets your real weather, sunrise and sunset.")
                 }
                 Section {
                     LabeledContent("Screen Time", value: model.uses.contains { $0.device != .mac } ? "On" : "Off")

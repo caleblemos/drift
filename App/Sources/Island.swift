@@ -2,22 +2,8 @@ import CoreMotion
 import DriftKit
 import SwiftUI
 
-/// The light for an hour of the day.
-enum Mood: String {
-    case dawn, day, dusk, night
-
-    static func at(_ date: Date) -> Mood {
-        #if DEBUG
-        if let mood = ProcessInfo.processInfo.environment["DRIFT_MOOD"].flatMap(Mood.init) { return mood }
-        #endif
-        return switch Calendar.current.component(.hour, from: date) {
-        case 5..<8: .dawn
-        case 8..<17: .day
-        case 17..<20: .dusk
-        default: .night
-        }
-    }
-
+/// The light for each part of the day, in good weather.
+extension Mood {
     var sky: [Color] {
         switch self {
         case .dawn: [Color(hex: 0xA9C9EC), Color(hex: 0xF3D5E0), Color(hex: 0xFFE7CF)]
@@ -37,7 +23,6 @@ enum Mood: String {
         }
     }
 
-    var words: Color { self == .dusk || self == .night ? .white : Color(hex: 0x0A2A33) }
     var sun: Color { self == .night ? Color(hex: 0xEAF3FF) : self == .dusk ? Color(hex: 0xFFE3B0) : Color(hex: 0xFFF8E8) }
     /// Multiplied over the island, which is painted in daylight.
     var tint: Color {
@@ -54,7 +39,7 @@ enum Mood: String {
 struct IslandScene: View {
     /// 0 is out, 1 is in.
     var tide: Double
-    var mood: Mood
+    var sky: Sky
     var things: Set<Thing> = []
     var bottles = 0
     /// For a picture of it.
@@ -67,19 +52,21 @@ struct IslandScene: View {
             let side = min(width * 0.98, height * 0.5)
             let top = height * 0.255, left = (width - side) / 2
             let surface = surface(top, side, tide)
-            let still = frozen || reduceMotion
+            let still = frozen || reduceMotion, mood = sky.mood
             ZStack(alignment: .top) {
-                LinearGradient(stops: [.init(color: mood.sky[0], location: 0), .init(color: mood.sky[1], location: 0.36), .init(color: mood.sky[2], location: 0.58)],
+                LinearGradient(stops: [.init(color: sky.air[0], location: 0), .init(color: sky.air[1], location: 0.36), .init(color: sky.air[2], location: 0.58)],
                                startPoint: .top, endPoint: .bottom)
-                if mood == .night { Stars() }
-                sun(side).position(x: width * 0.53, y: top + side * 0.36)
-                if !still { Aloft(mood: mood) }
+                if mood == .night, sky.weather == .clear || sky.weather == .partly { Stars().opacity(sky.weather == .clear ? 1 : 0.5) }
+                sun(side).position(x: width * (0.2 + 0.64 * sky.path), y: top + side * (0.6 - 0.24 * sin(.pi * sky.path)))
+                if sky.weather == .storm, !still { Lightning() }
+                if sky.clouds > 0 { Clouds(sky: sky, still: still) }
+                if !still, sky.weather == .clear || sky.weather == .partly { Aloft(mood: mood) }
                 ForEach(Spot.behind) { spot in stand(spot, side, left, top, still) }
                 Image("Island").resizable().frame(width: side, height: side)
-                    .colorMultiply(mood.tint)
+                    .colorMultiply(sky.tint)
                     .position(x: width / 2, y: top + side / 2)
                 ForEach(Spot.ashore) { spot in stand(spot, side, left, top, still) }
-                Sea(level: surface / height, colors: mood.sea, speed: still ? 0 : 1, layers: 0..<1)
+                Sea(level: surface / height, colors: sky.sea, swell: sky.swell, speed: still ? 0 : 1, layers: 0..<1)
                 if things.contains(.boat) {
                     Afloat(x: left + side * 0.17, surface: surface + side * 0.045, phase: 0.4, still: still) { picture("boat", side * 0.23) }
                         .transition(.move(edge: .leading))
@@ -90,9 +77,16 @@ struct IslandScene: View {
                     }
                     .transition(.opacity)
                 }
-                Sea(level: surface / height, colors: mood.sea, speed: still ? 0 : 1, layers: 1..<3)
+                Sea(level: surface / height, colors: sky.sea, swell: sky.swell, speed: still ? 0 : 1, layers: 1..<3)
+                if sky.fall > 0, !still {
+                    // Thinner behind the words at the top, so no drop reads as part of a letter.
+                    Falling(sky: sky, surface: surface).mask {
+                        LinearGradient(stops: [.init(color: .black, location: 0.13), .init(color: .black.opacity(0.22), location: 0.16),
+                                               .init(color: .black.opacity(0.22), location: 0.265), .init(color: .black, location: 0.3)], startPoint: .top, endPoint: .bottom)
+                    }
+                }
             }
-            .animation(.easeInOut(duration: 1.2), value: mood)
+            .animation(.easeInOut(duration: 1.4), value: sky)
             .animation(.spring(duration: 0.9, bounce: 0.35), value: things)
             .animation(.easeInOut(duration: 1.2), value: bottles)
         }
@@ -106,21 +100,21 @@ struct IslandScene: View {
 
     private func sun(_ side: Double) -> some View {
         ZStack {
-            Circle().fill(mood.sun.opacity(0.28)).frame(width: side * 0.66)
-            Circle().fill(mood.sun).frame(width: side * (mood == .night ? 0.4 : 0.5))
+            Circle().fill(sky.mood.sun.opacity(0.28)).frame(width: side * 0.66)
+            Circle().fill(sky.mood.sun).frame(width: side * (sky.mood == .night ? 0.4 : 0.5))
         }
-        .opacity(mood == .night ? 0.9 : 1)
+        .opacity(sky.sunlight * (sky.mood == .night ? 0.9 : 1))
     }
 
     private func picture(_ name: String, _ size: Double) -> some View {
-        Image(name).resizable().scaledToFit().frame(width: size, height: size).colorMultiply(mood.tint)
+        Image(name).resizable().scaledToFit().frame(width: size, height: size).colorMultiply(sky.tint)
     }
 
     @ViewBuilder private func stand(_ spot: Spot, _ side: Double, _ left: Double, _ top: Double, _ still: Bool) -> some View {
         if things.contains(spot.thing) {
             let size = side * spot.size
             picture(spot.thing.rawValue, size)
-                .overlay { if mood == .night || mood == .dusk { Lamp(thing: spot.thing, size: size, still: still) } }
+                .overlay { if sky.isDark { Lamp(thing: spot.thing, size: size, still: still) } }
                 .transition(.scale(scale: 0, anchor: .bottom).combined(with: .opacity))
                 .position(x: left + side * spot.x, y: top + side * spot.y - size / 2)
         }
@@ -218,7 +212,7 @@ private struct Aloft: View {
                         wings.move(to: CGPoint(x: x - span, y: y - flap))
                         wings.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: x - span * 0.4, y: y - flap - 2))
                         wings.addQuadCurve(to: CGPoint(x: x + span, y: y - flap), control: CGPoint(x: x + span * 0.4, y: y - flap - 2))
-                        context.stroke(wings, with: .color(mood.words.opacity(0.5)), style: .init(lineWidth: 1.6, lineCap: .round))
+                        context.stroke(wings, with: .color((mood == .dusk ? Color.white : Color(hex: 0x0A2A33)).opacity(0.5)), style: .init(lineWidth: 1.6, lineCap: .round))
                     }
                 }
             }
@@ -309,15 +303,10 @@ private struct Stars: View {
     var body: some View {
         Canvas { context, size in
             for i in 0..<46 {
-                let a = noise(Double(i)), b = noise(Double(i) + 91), c = noise(Double(i) + 407)
+                let a = noise(i, 1), b = noise(i, 2), c = noise(i, 3)
                 let side = 1 + c * 1.6
                 context.fill(Path(ellipseIn: CGRect(x: a * size.width, y: b * size.height * 0.42, width: side, height: side)), with: .color(.white.opacity(0.25 + c * 0.6)))
             }
         }
-    }
-
-    private func noise(_ seed: Double) -> Double {
-        let value = sin(seed * 12.9898 + 4.1) * 43758.5453
-        return value - value.rounded(.down)
     }
 }

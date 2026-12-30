@@ -26,6 +26,7 @@ The idea is from [this reel](https://www.instagram.com/reel/Dhgp32oRR6z/) by @ma
 - **Your phone keeps you honest.** Drift can read your Screen Time and show the scrolling you didn't mention, right under what you said you were doing.
 - **An island in the Dynamic Island**, and on the Lock Screen. Also Siri, Shortcuts and the Action button.
 - **Day 8 is the reveal:** what you claimed, what it was, what the tide took, and a poster to share.
+- **Your sky is its sky.** Real weather, real sunrise and sunset. Rain rings on the water, the wind moves the waves, and the fire is lit after dark.
 - **The sea stays level when you tilt the phone.** No reason. It's nice.
 
 ![Now by day and night, the reveal, the numbers](docs/screens.png)
@@ -61,6 +62,8 @@ To work in Xcode: `DRIFT_LOCK=NO xcodegen generate && open Drift.xcodeproj` (or 
 3. **Claude.** `driftd` runs the `claude` command on your Mac with no tools and no settings, so the text goes to Anthropic under your own account. Haiku sorts, Sonnet writes the read-outs.
 
 **Screen Time, if you turn it on.** iOS doesn't let any app export Screen Time, but macOS keeps a copy of what your iPhone shares through iCloud. `drift-screentime`, a small program separate from `driftd`, reads which app was in front and when. It is the only part with Full Disk Access; it opens no connection and quits after each look. The history then goes to your phone over the same link, and the apps used during a check-in are given to Claude with your answer. Apple doesn't document these files, so a macOS update could break this part.
+
+**Weather.** With your OK, the phone sends its location, rounded to about 10 km, to [Open-Meteo](https://open-meteo.com) for the weather and the sun's times. Say no and the island goes by the clock.
 
 There is no Drift server and no analytics. The stats are worked out on the phone. Which apps you lock is known only to iOS. The poster shows totals, never what you said.
 

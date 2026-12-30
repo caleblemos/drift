@@ -9,8 +9,8 @@ xcrun simctl terminate "$DEVICE" "$ID" 2>/dev/null || true
 xcrun simctl io "$DEVICE" recordVideo --codec h264 --force .build/film.mov 2>/dev/null &
 sleep 1.5
 SIMCTL_CHILD_DRIFT_DEMO=1 SIMCTL_CHILD_DRIFT_SCREEN=film xcrun simctl launch "$DEVICE" "$ID" >/dev/null
-sleep 18
+sleep 20
 kill -INT %1; wait %1 || true
-ffmpeg -y -loglevel error -sseof -16.5 -t 15.5 -i .build/film.mov \
-  -vf "fps=15,scale=360:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a" docs/drift.gif
+ffmpeg -y -loglevel error -sseof -18.8 -t 17.6 -i .build/film.mov \
+  -vf "fps=12,scale=360:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a" docs/drift.gif
 ls -lh docs/drift.gif

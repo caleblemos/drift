@@ -41,6 +41,8 @@ targets:
         UIBackgroundModes: [fetch]
         UILaunchScreen: { UIColorName: Launch }
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSLocationWhenInUseUsageDescription: So the sky over your island is the one over you. Drift only asks for a rough area.
+        NSLocationDefaultAccuracyReduced: true
         NSMicrophoneUsageDescription: Drift listens while you say what you did.
         NSSpeechRecognitionUsageDescription: Drift turns what you say into text on this iPhone.
         NSLocalNetworkUsageDescription: Drift sends your entries to your own Mac to be sorted.

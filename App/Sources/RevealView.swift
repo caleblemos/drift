@@ -11,16 +11,16 @@ struct RevealView: View {
     @Environment(\.dismiss) private var dismiss
 
     private static let last = 4
-    private var mood: Mood { [.dawn, .day, .dusk, .night, .day][page] }
+    private var sky: Sky { .fair([.dawn, .day, .dusk, .night, .day][page]) }
     private var tide: Double { [0.1, 0.25, 0.8, 0.35, 0][page] }
 
     var body: some View {
         ZStack {
-            IslandScene(tide: tide, mood: mood, things: page == Self.last ? model.isle.things : [], bottles: page == 2 ? Isle.bottleLimit : 0)
+            IslandScene(tide: tide, sky: sky, things: page == Self.last ? model.isle.things : [], bottles: page == 2 ? Isle.bottleLimit : 0)
                 .animation(.easeInOut(duration: 2), value: page)
             VStack(spacing: 0) {
                 HStack(spacing: 5) {
-                    ForEach(0...Self.last, id: \.self) { Capsule().fill(mood.words.opacity($0 <= page ? 0.9 : 0.25)).frame(height: 3) }
+                    ForEach(0...Self.last, id: \.self) { Capsule().fill(sky.words.opacity($0 <= page ? 0.9 : 0.25)).frame(height: 3) }
                 }
                 .accessibilityHidden(true)
                 HStack {
@@ -42,7 +42,7 @@ struct RevealView: View {
                     Button("Next", action: next).buttonStyle(MainKey(onWater: true)).padding(.bottom, 44)
                 }
             }
-            .foregroundStyle(mood.words).padding(.horizontal, 24).padding(.top, 8)
+            .foregroundStyle(sky.words).padding(.horizontal, 24).padding(.top, 8)
         }
         .contentShape(.rect).onTapGesture { if page < Self.last { next() } }
         .sensoryFeedback(.impact(weight: .medium), trigger: page)
@@ -133,7 +133,7 @@ struct Poster: View {
         }
         .foregroundStyle(Color(hex: 0x0A2A33))
         .frame(width: 360, height: 540)
-        .background { IslandScene(tide: 0, mood: .day, things: things, frozen: true) }
+        .background { IslandScene(tide: 0, sky: .fair(.day), things: things, frozen: true) }
         .clipped()
         .environment(\.colorScheme, .light)
     }

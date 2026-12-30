@@ -17,6 +17,9 @@ final class FirstAnswerTests: XCTestCase {
             let allow = springboard.buttons["Allow"]
             if allow.waitForExistence(timeout: 3) { allow.tap() }
         }
+        // The sky wants a rough place.
+        let place = springboard.buttons["Allow While Using App"]
+        if place.waitForExistence(timeout: 4) { place.tap() }
         XCTAssertTrue(app.buttons["Talk"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Trial run"].exists)
         app.open(try XCTUnwrap(URL(string: link)))

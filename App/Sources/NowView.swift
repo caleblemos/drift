@@ -6,16 +6,16 @@ struct NowView: View {
     @State private var settings = false
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 15)) { timeline in
+        TimelineView(.periodic(from: .now, by: 15)) { _ in
             let window = model.window
             let locked = model.isLocked
-            let mood = Mood.at(timeline.date)
+            let sky = LiveSky.shared.sky
             VStack(spacing: 0) {
                 HStack {
                     Text(dayName).font(.drift(15, .semibold, relativeTo: .subheadline))
-                        .padding(.horizontal, 14).frame(height: 36).background(.white.opacity(mood.words == .white ? 0.16 : 0.5), in: .capsule)
+                        .padding(.horizontal, 14).frame(height: 36).background(.white.opacity(sky.isDark ? 0.16 : 0.5), in: .capsule)
                     Spacer()
-                    menu(mood)
+                    menu(sky)
                 }
                 .padding(.bottom, 20)
                 Text(locked ? "The tide’s in" : "What have you done since \(window.start.clock)?")
@@ -29,13 +29,14 @@ struct NowView: View {
                 controls(window, locked)
                 next(locked).font(.drift(14, relativeTo: .footnote)).foregroundStyle(.white.opacity(0.85)).padding(.top, 12)
             }
-            .foregroundStyle(mood.words)
+            .foregroundStyle(sky.words)
             .padding(.horizontal, 20).padding(.top, 6).padding(.bottom, 10)
             .background {
-                IslandScene(tide: model.tideLevel, mood: mood, things: model.isle.things, bottles: model.isle.bottles).animation(.easeInOut(duration: 2.6), value: model.tideLevel)
+                IslandScene(tide: model.tideLevel, sky: sky, things: model.isle.things, bottles: model.isle.bottles).animation(.easeInOut(duration: 2.6), value: model.tideLevel)
             }
             .animation(.easeInOut(duration: 0.4), value: locked)
         }
+        .task { LiveSky.shared.refresh() }
         .sheet(isPresented: $settings) { SettingsView(model: model) }
     }
 
@@ -51,7 +52,7 @@ struct NowView: View {
         return "\(model.report([Day(containing: .now)]).total(.work).asDuration) of real work today"
     }
 
-    private func menu(_ mood: Mood) -> some View {
+    private func menu(_ sky: Sky) -> some View {
         let quiet = (model.quietUntil ?? .distantPast) > .now
         return Menu {
             if model.isLocked {
@@ -67,7 +68,7 @@ struct NowView: View {
             Button("Settings", systemImage: "slider.horizontal.3") { settings = true }
         } label: {
             Image(systemName: quiet ? "bell.slash" : "ellipsis").font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44)
-                .background(.white.opacity(mood.words == .white ? 0.16 : 0.5), in: .circle).contentShape(.circle)
+                .background(.white.opacity(sky.isDark ? 0.16 : 0.5), in: .circle).contentShape(.circle)
         }
         .buttonStyle(.plain).accessibilityLabel("More")
     }
