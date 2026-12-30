@@ -59,14 +59,6 @@ public struct Sun: Codable, Hashable, Sendable {
         default: return .night
         }
     }
-
-    /// How far across the sky the sun is, or the moon at night: 0 rising, 1 setting.
-    public func path(at now: Date) -> Double {
-        let sun = around(now)
-        if period(at: now) != .night { return min(1, max(0, now.timeIntervalSince(sun.rise) / sun.set.timeIntervalSince(sun.rise))) }
-        let down = now < sun.rise ? sun.set.addingTimeInterval(-86400) : sun.set
-        return min(1, max(0, now.timeIntervalSince(down) / (86400 - sun.set.timeIntervalSince(sun.rise))))
-    }
 }
 
 /// One look at the weather, kept between launches so the right sky shows from the first frame.

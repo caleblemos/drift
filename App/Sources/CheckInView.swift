@@ -13,6 +13,7 @@ struct CheckInView: View {
     @FocusState private var focused: Bool
     @AppStorage("finishWhenQuiet") private var finishWhenQuiet = true
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var openURL
 
@@ -64,13 +65,17 @@ struct CheckInView: View {
     /// The water at the bottom moves with the voice.
     private var ground: some View {
         let voice = listener.levels.suffix(6).reduce(0, +) / 6
-        return ZStack {
-            Color.ground
-            Sea(level: stage == .talk ? 0.79 - voice * 0.03 : stage == .type ? 0.95 : 0.85, colors: [Color(hex: 0x57CFC6), Color(hex: 0x179AA0), Color(hex: 0x0A5E72)], swell: stage == .talk ? 1 + voice * 2 : 0.8)
+        return GeometryReader { proxy in
+            let size = Plate.size(filling: proxy.size, over: 1)
+            Plate(sky: Sky(mood: .day))
+                .modifier(Water(size: size, surface: size.height * (stage == .talk ? 0.79 - voice * 0.03 : stage == .type ? 0.95 : 0.85),
+                                swell: stage == .talk ? 1.4 + voice * 3 : 1.2, still: reduceMotion, alone: true))
+                .frame(width: size.width, height: size.height)
+                .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
                 .animation(.easeOut(duration: 0.25), value: voice)
                 .animation(.easeInOut(duration: 0.8), value: stage)
         }
-        .ignoresSafeArea().accessibilityHidden(true)
+        .background(Color.ground).ignoresSafeArea().accessibilityHidden(true)
     }
 
     private var progress: String {

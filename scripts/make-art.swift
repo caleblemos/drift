@@ -1,14 +1,9 @@
-// Bakes the island (art/palms.png on a low beach), the things that turn up on it (art/things) and the app icon.
-// Usage: swift scripts/make-art.swift   (from the repo root)
+// Bakes the things that turn up on the island (art/things), the app icon and the Live Activity's porthole from the photographs.
+// Usage: swift scripts/make-art.swift [folder of new plates]   (from the repo root)
+// Given a folder of <period>-<look>.png pictures, 1024 x 1536, it takes those in as the app's plates first.
 import AppKit
 
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
-func rgb(_ hex: Int, _ a: CGFloat = 1) -> CGColor {
-    CGColor(srgbRed: CGFloat(hex >> 16) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: a)
-}
-func gradient(_ stops: [(CGColor, CGFloat)]) -> CGGradient {
-    CGGradient(colorsSpace: space, colors: stops.map(\.0) as CFArray, locations: stops.map(\.1))!
-}
 /// A bitmap whose y runs downward.
 func canvas(_ size: Int, opaque: Bool) -> CGContext {
     let c = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0, space: space,
@@ -29,75 +24,41 @@ func write(_ image: CGImage, _ path: String) throws {
     try NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])!.write(to: URL(filePath: path))
 }
 
-let palms = NSBitmapImageRep(data: try Data(contentsOf: URL(filePath: "art/palms.png")))!.cgImage!
+func read(_ path: String) throws -> CGImage { NSBitmapImageRep(data: try Data(contentsOf: URL(filePath: path)))!.cgImage! }
 
-func island() -> CGImage {
-    let c = canvas(1536, opaque: false)
-    // The generated sand is a steep cone, so only its top is kept and the beach is drawn wide and low.
-    let beach = CGMutablePath()
-    beach.move(to: CGPoint(x: -40, y: 1300))
-    beach.addCurve(to: CGPoint(x: 560, y: 946), control1: CGPoint(x: 200, y: 1120), control2: CGPoint(x: 360, y: 946))
-    beach.addLine(to: CGPoint(x: 1010, y: 946))
-    beach.addCurve(to: CGPoint(x: 1576, y: 1300), control1: CGPoint(x: 1200, y: 946), control2: CGPoint(x: 1340, y: 1120))
-    beach.addLine(to: CGPoint(x: 1576, y: 1536))
-    beach.addLine(to: CGPoint(x: -40, y: 1536))
-    beach.closeSubpath()
-    c.saveGState()
-    c.addPath(beach)
-    c.clip()
-    c.drawLinearGradient(gradient([(rgb(0xFFE3B5), 0), (rgb(0xF8CF98), 0.55), (rgb(0xE9B67E), 1)]), start: CGPoint(x: 560, y: 930), end: CGPoint(x: 800, y: 1536), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-    c.drawLinearGradient(gradient([(rgb(0xB9784A, 0), 0), (rgb(0xB9784A, 0.28), 1)]), start: CGPoint(x: 1000, y: 1000), end: CGPoint(x: 1560, y: 1180), options: [.drawsAfterEndLocation])
-    c.restoreGState()
-    // Gone before it reaches the edge of the picture, so no straight side shows through the water.
-    c.saveGState()
-    c.setBlendMode(.destinationIn)
-    c.drawLinearGradient(gradient([(rgb(0, 1), 0), (rgb(0, 0), 1)]), start: CGPoint(x: 0, y: 1130), end: CGPoint(x: 0, y: 1290), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-    c.restoreGState()
-
-    let top = canvas(1536, opaque: false)
-    draw(palms, in: CGRect(x: 0, y: 0, width: 1536, height: 1536), top)
-    top.setBlendMode(.destinationIn)
-    top.drawLinearGradient(gradient([(rgb(0, 1), 0), (rgb(0, 0), 1)]), start: CGPoint(x: 0, y: 952), end: CGPoint(x: 0, y: 1010), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-    draw(top.makeImage()!, in: CGRect(x: 0, y: 0, width: 1536, height: 1536), c)
-    return c.makeImage()!
+let plates = "App/Assets.xcassets/Plates"
+if let folder = CommandLine.arguments.dropFirst().first {
+    for period in ["dawn", "day", "dusk", "night"] {
+        for look in ["clear", "partly", "overcast", "storm"] {
+            let name = "\(period)-\(look)", home = "\(plates)/\(name).imageset"
+            try FileManager.default.createDirectory(atPath: home, withIntermediateDirectories: true)
+            try NSBitmapImageRep(cgImage: read("\(folder)/\(name).png")).representation(using: .jpeg, properties: [.compressionFactor: 0.88])!.write(to: URL(filePath: "\(home)/\(name).jpg"))
+            try #"{"images":[{"filename":"\#(name).jpg","idiom":"universal"}],"info":{"author":"xcode","version":1}}"#.write(toFile: "\(home)/Contents.json", atomically: true, encoding: .utf8)
+        }
+    }
 }
 
-func wave(_ y: CGFloat, _ height: CGFloat, _ phase: CGFloat) -> CGPath {
-    let path = CGMutablePath()
-    path.move(to: CGPoint(x: 0, y: 1024))
-    for x in stride(from: 0.0, through: 1024, by: 8) { path.addLine(to: CGPoint(x: x, y: y + height * sin(x / 1024 * .pi * 2.6 + phase))) }
-    path.addLine(to: CGPoint(x: 1024, y: 1024))
-    path.closeSubpath()
-    return path
-}
-
-func icon(_ island: CGImage) -> CGImage {
-    let c = canvas(1024, opaque: true)
-    c.drawLinearGradient(gradient([(rgb(0x7FD6DE), 0), (rgb(0xCDF0EA), 0.45), (rgb(0xFFE9CF), 0.72)]), start: .zero, end: CGPoint(x: 0, y: 1024), options: [.drawsAfterEndLocation])
-    c.setFillColor(rgb(0xFFFFFF, 0.35))
-    c.fillEllipse(in: CGRect(x: 232, y: 142, width: 560, height: 560))
-    c.setFillColor(rgb(0xFFF6E4))
-    c.fillEllipse(in: CGRect(x: 292, y: 202, width: 440, height: 440))
-    draw(island, in: CGRect(x: 32, y: 34, width: 960, height: 960), c)
-    for (path, from, to) in [(wave(704, 16, 0.4), rgb(0x57CFC6, 0.78), rgb(0x1FA7A6)), (wave(778, 20, 2.3), rgb(0x1A9BA0, 0.92), rgb(0x0C6F80)),
-                             (wave(872, 18, 4.4), rgb(0x0E7888), rgb(0x0A4F63))] {
-        c.saveGState()
-        c.addPath(path)
-        c.clip()
-        c.drawLinearGradient(gradient([(from, 0), (to, 1)]), start: CGPoint(x: 0, y: path.boundingBox.minY), end: CGPoint(x: 0, y: 1024), options: [])
-        c.restoreGState()
+/// A square of a plate. `tide` slides the picture's own sea up over the beach.
+func square(_ name: String, _ part: CGRect, _ size: Int, tide: Bool = false) throws -> CGImage {
+    let plate = try read("\(plates)/\(name).imageset/\(name).jpg")
+    let c = canvas(size, opaque: true), scale = CGFloat(size) / part.width
+    c.scaleBy(x: scale, y: scale)
+    c.translateBy(x: -part.minX, y: -part.minY)
+    draw(plate, in: CGRect(x: 0, y: 0, width: 1024, height: 1536), c)
+    if tide {
+        c.setAlpha(0.9)
+        draw(plate.cropping(to: CGRect(x: 0, y: 932, width: 1024, height: 604))!, in: CGRect(x: 0, y: 846, width: 1024, height: 690), c)
     }
     return c.makeImage()!
 }
 
-let baked = island()
-let small = canvas(1100, opaque: false)
-draw(baked, in: CGRect(x: 0, y: 0, width: 1100, height: 1100), small)
-try write(small.makeImage()!, "App/Assets.xcassets/Island.imageset/Island.png")
-try write(icon(baked), "App/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
-let islet = canvas(200, opaque: false)
-draw(baked, in: CGRect(x: 0, y: 0, width: 200, height: 200), islet)
-try write(islet.makeImage()!, "App/Extensions/Live/Assets.xcassets/Islet.imageset/Islet.png")
+try write(square("dusk-clear", CGRect(x: 102, y: 268, width: 800, height: 800), 1024), "App/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
+let porthole = CGRect(x: 172, y: 372, width: 660, height: 660)
+try write(square("day-clear", porthole, 200), "App/Extensions/Live/Assets.xcassets/Islet.imageset/Islet.png")
+try FileManager.default.createDirectory(atPath: "App/Extensions/Live/Assets.xcassets/IsletHigh.imageset", withIntermediateDirectories: true)
+try write(square("day-clear", porthole, 200, tide: true), "App/Extensions/Live/Assets.xcassets/IsletHigh.imageset/IsletHigh.png")
+try #"{"images":[{"filename":"IsletHigh.png","idiom":"universal"}],"info":{"author":"xcode","version":1}}"#
+    .write(toFile: "App/Extensions/Live/Assets.xcassets/IsletHigh.imageset/Contents.json", atomically: true, encoding: .utf8)
 
 /// The part of a picture that isn't see-through.
 func trimmed(_ image: CGImage) -> CGImage {
@@ -111,8 +72,8 @@ func trimmed(_ image: CGImage) -> CGImage {
 }
 
 for file in try FileManager.default.contentsOfDirectory(atPath: "art/things").sorted() where file.hasSuffix(".png") {
-    let name = String(file.dropLast(4)), size = name == "lighthouse" ? 480 : 300
-    let thing = trimmed(NSBitmapImageRep(data: try Data(contentsOf: URL(filePath: "art/things/\(file)")))!.cgImage!)
+    let name = String(file.dropLast(4)), size = name == "lighthouse" ? 520 : 360
+    let thing = trimmed(try read("art/things/\(file)"))
     let scale = CGFloat(size) / CGFloat(max(thing.width, thing.height))
     let width = CGFloat(thing.width) * scale, height = CGFloat(thing.height) * scale
     let c = canvas(size, opaque: false)

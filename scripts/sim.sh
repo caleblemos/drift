@@ -2,7 +2,7 @@
 # Builds Drift for the simulator and saves screenshots of made-up data to .build/shots.
 #   scripts/sim.sh [screen ...]     screens: now locked listen focus result sorting day yesterday stats reveal0-4 live setup1; stats:focus scrolls to a card
 # The simulator can't lock apps, so this builds without the lock's extensions.
-# Env: MOOD=dawn|day|dusk|night, SKY=clear|partly|overcast|rain|snow|storm, SUN=0..1, TIDE=0..1, TILT=radians, THINGS=0-6, LOOK=light|dark, DEVICE (name or UDID), SKIP_BUILD=1
+# Env: MOOD=dawn|day|dusk|night, SKY=clear|partly|overcast|rain|snow|storm, TIDE=0..1, TILT=radians, THINGS=0-6, LOOK=light|dark, DEVICE (name or UDID), SKIP_BUILD=1
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/config.sh
@@ -22,7 +22,7 @@ mkdir -p .build/shots
 for shot in "${@:-now}"; do
   xcrun simctl terminate "$DEVICE" "$ID" 2>/dev/null || true
   SIMCTL_CHILD_DRIFT_DEMO=1 SIMCTL_CHILD_DRIFT_SCREEN="${shot%%:*}" SIMCTL_CHILD_DRIFT_SCROLL="$([[ $shot == *:* ]] && echo "${shot##*:}")" \
-    SIMCTL_CHILD_DRIFT_MOOD="${MOOD:-day}" SIMCTL_CHILD_DRIFT_SKY="${SKY:-}" SIMCTL_CHILD_DRIFT_SUN="${SUN:-}" SIMCTL_CHILD_DRIFT_TIDE="${TIDE:-}" SIMCTL_CHILD_DRIFT_TILT="${TILT:-}" SIMCTL_CHILD_DRIFT_THINGS="${THINGS:-}" xcrun simctl launch "$DEVICE" "$ID" >/dev/null
+    SIMCTL_CHILD_DRIFT_MOOD="${MOOD:-day}" SIMCTL_CHILD_DRIFT_SKY="${SKY:-}" SIMCTL_CHILD_DRIFT_TIDE="${TIDE:-}" SIMCTL_CHILD_DRIFT_TILT="${TILT:-}" SIMCTL_CHILD_DRIFT_THINGS="${THINGS:-}" xcrun simctl launch "$DEVICE" "$ID" >/dev/null
   sleep "${WAIT:-3}"
   xcrun simctl io "$DEVICE" screenshot ".build/shots/${shot/:/-}-${MOOD:-day}${SKY:+-$SKY}.png" >/dev/null 2>&1
   echo ".build/shots/${shot/:/-}-${MOOD:-day}${SKY:+-$SKY}.png"

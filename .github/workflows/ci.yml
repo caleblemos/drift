@@ -19,6 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: brew install xcodegen
+      - name: Metal compiler, if the image lacks it
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
       - name: Build the app (lock ${{ matrix.lock }})
         run: |
           DRIFT_LOCK=${{ matrix.lock }} xcodegen generate

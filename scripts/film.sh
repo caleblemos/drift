@@ -12,5 +12,5 @@ SIMCTL_CHILD_DRIFT_DEMO=1 SIMCTL_CHILD_DRIFT_SCREEN=film xcrun simctl launch "$D
 sleep 20
 kill -INT %1; wait %1 || true
 ffmpeg -y -loglevel error -sseof -18.8 -t 17.6 -i .build/film.mov \
-  -vf "fps=12,scale=360:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a" docs/drift.gif
+  -vf "fps=10,scale=300:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=200:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" docs/drift.gif
 ls -lh docs/drift.gif

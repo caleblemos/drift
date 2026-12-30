@@ -10,15 +10,14 @@ enum Demo {
 
     static let stage = environment["DRIFT_SCREEN"] ?? "now"
     static let heard = "Okay so the first half was the onboarding flow for northline, and then honestly I picked up my phone and lost like ten minutes to reels"
-    /// DRIFT_MOOD=dusk DRIFT_SKY=storm DRIFT_SUN=0.7 DRIFT_WIND=40
+    /// DRIFT_MOOD=dusk DRIFT_SKY=storm DRIFT_WIND=40
     static let sky: Sky? = {
         guard environment["DRIFT_MOOD"] != nil || environment["DRIFT_SKY"] != nil else { return nil }
-        var sky = Sky.fair(environment["DRIFT_MOOD"].flatMap(Mood.init) ?? .day)
+        var sky = Sky(mood: environment["DRIFT_MOOD"].flatMap(Mood.init) ?? .day)
         if let weather = environment["DRIFT_SKY"].flatMap(Weather.init) {
             sky.weather = weather
             sky.fall = [.rain, .snow, .storm].contains(weather) ? 0.75 : 0
         }
-        if let path = environment["DRIFT_SUN"].flatMap(Double.init) { sky.path = path }
         if let wind = environment["DRIFT_WIND"].flatMap(Double.init) { sky.wind = wind }
         return sky
     }()
@@ -115,14 +114,14 @@ struct Film: View {
     @State private var at = 0
 
     private static let shots: [(words: String, sky: Sky, tide: Double, things: Int, bottles: Int, tilt: Double)] = [
-        ("Say what you did", .fair(.dawn), 0.1, 0, 0, 0),
-        ("Real work builds the island", .fair(.day), 0.15, 3, 0, 0),
-        ("Real work builds the island", .fair(.day), 0.2, 6, 0, 0),
-        ("Tilt it. The sea stays level", .fair(.day), 0.25, 6, 0, 0.17),
-        ("Tilt it. The sea stays level", .fair(.day), 0.3, 6, 0, -0.17),
-        ("Your weather is its weather", Sky(mood: .day, weather: .rain, fall: 0.8, wind: 30, path: 0.6), 0.35, 6, 2, 0),
-        ("Ignore it and the tide takes your apps", .fair(.dusk), 1, 6, 6, 0),
-        ("One sentence and it goes back out", .fair(.night), 0.05, 6, 1, 0)
+        ("Say what you did", Sky(mood: .dawn), 0.1, 0, 0, 0),
+        ("Real work builds the island", Sky(mood: .day), 0.15, 3, 0, 0),
+        ("Real work builds the island", Sky(mood: .day), 0.2, 6, 0, 0),
+        ("Tilt it. The horizon stays level", Sky(mood: .day), 0.25, 6, 0, 0.12),
+        ("Tilt it. The horizon stays level", Sky(mood: .day), 0.3, 6, 0, -0.12),
+        ("Your weather is its weather", Sky(mood: .day, weather: .rain, fall: 0.8, wind: 30), 0.35, 6, 2, 0),
+        ("Ignore it and the tide takes your apps", Sky(mood: .dusk), 1, 6, 6, 0),
+        ("One sentence and it goes back out", Sky(mood: .night), 0.05, 6, 1, 0)
     ]
 
     var body: some View {
@@ -130,7 +129,7 @@ struct Film: View {
         IslandScene(tide: shot.tide, sky: shot.sky, things: Set(Thing.allCases.suffix(shot.things)), bottles: shot.bottles)
             .animation(.easeInOut(duration: 1.6), value: at)
             .overlay(alignment: .top) {
-                Text(shot.words).font(.big(34, .bold)).multilineTextAlignment(.center).foregroundStyle(shot.sky.words)
+                Text(shot.words).font(.big(34, .bold)).multilineTextAlignment(.center).foregroundStyle(.white)
                     .frame(maxWidth: 330).padding(.top, 70).id(shot.words).transition(.opacity)
             }
             .task {

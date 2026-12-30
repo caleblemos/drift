@@ -30,9 +30,9 @@ struct SetupView: View {
                 if step > 0 {
                     Button { withAnimation(.snappy) { step -= 1 } } label: {
                         Image(systemName: "chevron.left").font(.system(size: 16, weight: .semibold)).frame(width: 44, height: 44)
-                            .background(.white.opacity(sky.isDark ? 0.16 : 0.5), in: .circle)
+                            .background(.white.opacity(0.2), in: .circle)
                     }
-                    .buttonStyle(.plain).accessibilityLabel("Back")
+                    .buttonStyle(.plain).foregroundStyle(.white).accessibilityLabel("Back")
                 }
                 Spacer()
             }
@@ -40,14 +40,14 @@ struct SetupView: View {
             Group {
                 switch step {
                 case 0: page("How many hours do you really work a day?", "Go with your gut. In seven days you’ll see how close you were.")
-                case 1: page("Every \(interval) minutes, say what you did", "One sentence, two taps. Your Mac does the rest.")
+                case 1: page("Every \(interval) minutes, say what you did", "Your Mac does the rest.")
                 case 2: page("Ignore it and the tide comes in", model.tide.available
                              ? "Miss a check-in by five minutes and the apps you pick lock until you answer."
                              : "Locking your scrolling apps isn’t switched on in this build yet. Everything else is ready.")
                 default: page("When does day\u{00A0}1 start?", "Anything you say before then is a trial run and stays out of your stats.")
                 }
             }
-            .foregroundStyle(sky.words).transition(.opacity)
+            .foregroundStyle(.white).transition(.opacity)
             Spacer(minLength: 20)
             VStack(spacing: 20) {
                 switch step {

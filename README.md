@@ -9,7 +9,7 @@
 [![CI](https://github.com/caleblemos/drift/actions/workflows/ci.yml/badge.svg)](https://github.com/caleblemos/drift/actions/workflows/ci.yml)
 &nbsp;iOS 26 · Swift · MIT
 
-<img src="docs/drift.gif" width="300" alt="An island through a day: work builds a hut, a lighthouse and a boat, the sea stays level as the phone tilts, the tide comes in at dusk and goes out at night">
+<img src="docs/drift.gif" width="300" alt="An island through a day: work builds a hut, a lighthouse and a boat, the horizon stays level as the phone tilts, the tide comes in at dusk and goes out at night">
 
 </div>
 
@@ -26,10 +26,10 @@ The idea is from [this reel](https://www.instagram.com/reel/Dhgp32oRR6z/) by @ma
 - **Your phone keeps you honest.** Drift can read your Screen Time and show the scrolling you didn't mention, right under what you said you were doing.
 - **An island in the Dynamic Island**, and on the Lock Screen. Also Siri, Shortcuts and the Action button.
 - **Day 8 is the reveal:** what you claimed, what it was, what the tide took, and a poster to share.
-- **Your sky is its sky.** Real weather, real sunrise and sunset. Rain rings on the water, the wind moves the waves, and the fire is lit after dark.
-- **The sea stays level when you tilt the phone.** No reason. It's nice.
+- **Your sky is its sky.** Real weather, real sunrise and sunset, a different photograph for each. Rain rings on the water, the wind moves the waves and the palms, and the fire is lit after dark.
+- **The horizon stays level when you tilt the phone.** No reason. It's nice.
 
-![Now by day and night, the reveal, the numbers](docs/screens.png)
+![Now by day and night, a check-in, the tide in, the numbers](docs/screens.png)
 
 | In the Dynamic Island | On the Lock Screen |
 |---|---|
@@ -52,6 +52,8 @@ Just looking? `scripts/sim.sh now stats reveal1` builds it for the simulator wit
 **Screen Time** is off until you allow it. Turn on Settings > Screen Time > Share Across Devices on the iPhone and the Mac, then run `driftd screentime` and follow the two steps.
 
 **Locking apps needs a paid Apple Developer team**, because it uses Screen Time's Family Controls. Sign in under Xcode > Settings > Accounts first. Without that, the script installs everything except the lock and says so.
+
+If Xcode says the Metal toolchain is missing, run `xcodebuild -downloadComponent MetalToolchain` once.
 
 To work in Xcode: `DRIFT_LOCK=NO xcodegen generate && open Drift.xcodeproj` (or `YES` with the lock).
 
@@ -76,9 +78,9 @@ Your data is in `~/Library/Application Support/Drift`: a SQLite file and one rea
 | `Kit/Sources/DriftKit` | Shared by both sides: model, storage, link, sorting rules, stats, the tide and what builds the island |
 | `Kit/Sources/driftd` | The Mac service |
 | `Kit/Sources/drift-screentime` | The Screen Time reader |
-| `App/Sources` | The iPhone app, SwiftUI. `Island.swift` is the scene |
+| `App/Sources` | The iPhone app, SwiftUI. `Island.swift` is the scene, `Water.metal` moves the sea in the photographs |
 | `App/Extensions` | The Live Activity, and three small extensions for the lock |
-| `art`, `scripts/make-art.swift` | Source art, made with an image model, and the script that bakes it |
+| `art`, `scripts/make-art.swift` | Source art, made with ChatGPT's image model, and the script that bakes it |
 
 ```sh
 swift test --package-path Kit    # rules, stats, storage, link

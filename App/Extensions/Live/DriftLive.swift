@@ -114,27 +114,6 @@ private struct Islet: View {
     let high: Bool
 
     var body: some View {
-        GeometryReader { proxy in
-            let side = proxy.size.width
-            ZStack {
-                LinearGradient(colors: [Color(red: 0.45, green: 0.83, blue: 0.88), Color(red: 1, green: 0.93, blue: 0.82)], startPoint: .top, endPoint: .bottom)
-                Image("Islet").resizable().frame(width: side * 1.1, height: side * 1.1).offset(y: side * 0.02)
-                Swell().fill(Color(red: 0.09, green: 0.6, blue: 0.63)).offset(y: side * (high ? 0.5 : 0.72))
-            }
-            .frame(width: side, height: side).clipShape(.circle)
-        }
-        .aspectRatio(1, contentMode: .fit).accessibilityHidden(true)
-    }
-
-    private struct Swell: Shape {
-        func path(in r: CGRect) -> Path {
-            Path { p in
-                p.move(to: CGPoint(x: 0, y: r.height * 0.04))
-                p.addCurve(to: CGPoint(x: r.maxX, y: r.height * 0.02), control1: CGPoint(x: r.width * 0.3, y: -r.height * 0.05), control2: CGPoint(x: r.width * 0.65, y: r.height * 0.12))
-                p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
-                p.addLine(to: CGPoint(x: 0, y: r.maxY))
-                p.closeSubpath()
-            }
-        }
+        Image(high ? "IsletHigh" : "Islet").resizable().aspectRatio(1, contentMode: .fit).clipShape(.circle).accessibilityHidden(true)
     }
 }

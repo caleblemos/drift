@@ -13,7 +13,7 @@ struct NowView: View {
             VStack(spacing: 0) {
                 HStack {
                     Text(dayName).font(.drift(15, .semibold, relativeTo: .subheadline))
-                        .padding(.horizontal, 14).frame(height: 36).background(.white.opacity(sky.isDark ? 0.16 : 0.5), in: .capsule)
+                        .padding(.horizontal, 14).frame(height: 36).background(.white.opacity(0.2), in: .capsule)
                     Spacer()
                     menu(sky)
                 }
@@ -23,13 +23,13 @@ struct NowView: View {
                     .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 320)
                     .contentTransition(.opacity)
                 Text(locked ? "Your apps are locked. Say what you’ve been doing and they come back." : today)
-                    .font(.drift(16)).multilineTextAlignment(.center).opacity(0.8).padding(.top, 8).frame(maxWidth: 300)
+                    .font(.drift(16)).multilineTextAlignment(.center).opacity(0.92).padding(.top, 8).frame(maxWidth: 300)
                 Spacer(minLength: 0)
                 last.frame(maxWidth: 330).padding(.bottom, 20)
                 controls(window, locked)
                 next(locked).font(.drift(14, relativeTo: .footnote)).foregroundStyle(.white.opacity(0.85)).padding(.top, 12)
             }
-            .foregroundStyle(sky.words)
+            .foregroundStyle(.white)
             .padding(.horizontal, 20).padding(.top, 6).padding(.bottom, 10)
             .background {
                 IslandScene(tide: model.tideLevel, sky: sky, things: model.isle.things, bottles: model.isle.bottles).animation(.easeInOut(duration: 2.6), value: model.tideLevel)
@@ -68,7 +68,7 @@ struct NowView: View {
             Button("Settings", systemImage: "slider.horizontal.3") { settings = true }
         } label: {
             Image(systemName: quiet ? "bell.slash" : "ellipsis").font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44)
-                .background(.white.opacity(sky.isDark ? 0.16 : 0.5), in: .circle).contentShape(.circle)
+                .background(.white.opacity(0.2), in: .circle).contentShape(.circle)
         }
         .buttonStyle(.plain).accessibilityLabel("More")
     }

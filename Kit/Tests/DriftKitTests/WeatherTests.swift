@@ -21,13 +21,6 @@ import Testing
         }
     }
 
-    @Test func theSunCrossesByDayAndTheMoonByNight() {
-        #expect(sun.path(at: rise) == 0 && sun.path(at: sun.set) == 1)
-        #expect(abs(sun.path(at: rise.addingTimeInterval(4.75 * 3600)) - 0.5) < 0.001)
-        let midnight = sun.set.addingTimeInterval(7.25 * 3600)
-        #expect(abs(sun.path(at: midnight) - 0.5) < 0.001 && abs(sun.path(at: midnight.addingTimeInterval(-day)) - 0.5) < 0.001)
-    }
-
     @Test func anAnswerBecomesAReading() throws {
         let json = #"{"current":{"time":1,"weather_code":63,"wind_speed_10m":22.4},"daily":{"sunrise":[1798642800],"sunset":[1798677000]}}"#
         let reading = try OpenMeteo.reading(from: Data(json.utf8), at: rise)

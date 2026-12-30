@@ -11,7 +11,7 @@ struct RevealView: View {
     @Environment(\.dismiss) private var dismiss
 
     private static let last = 4
-    private var sky: Sky { .fair([.dawn, .day, .dusk, .night, .day][page]) }
+    private var sky: Sky { Sky(mood: [.dawn, .day, .dusk, .night, .day][page]) }
     private var tide: Double { [0.1, 0.25, 0.8, 0.35, 0][page] }
 
     var body: some View {
@@ -20,7 +20,7 @@ struct RevealView: View {
                 .animation(.easeInOut(duration: 2), value: page)
             VStack(spacing: 0) {
                 HStack(spacing: 5) {
-                    ForEach(0...Self.last, id: \.self) { Capsule().fill(sky.words.opacity($0 <= page ? 0.9 : 0.25)).frame(height: 3) }
+                    ForEach(0...Self.last, id: \.self) { Capsule().fill(Color.white.opacity($0 <= page ? 0.9 : 0.25)).frame(height: 3) }
                 }
                 .accessibilityHidden(true)
                 HStack {
@@ -42,7 +42,7 @@ struct RevealView: View {
                     Button("Next", action: next).buttonStyle(MainKey(onWater: true)).padding(.bottom, 44)
                 }
             }
-            .foregroundStyle(sky.words).padding(.horizontal, 24).padding(.top, 8)
+            .foregroundStyle(.white).padding(.horizontal, 24).padding(.top, 8)
         }
         .contentShape(.rect).onTapGesture { if page < Self.last { next() } }
         .sensoryFeedback(.impact(weight: .medium), trigger: page)
@@ -128,12 +128,12 @@ struct Poster: View {
                     Text("real work, 7 days").font(.system(size: 12)).opacity(0.8)
                 }
             }
-            .foregroundStyle(.white).padding(.horizontal, 26).padding(.bottom, 16)
-            Text("drift").font(.system(size: 15, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.75)).padding(.bottom, 14)
+            .padding(.horizontal, 26).padding(.bottom, 16)
+            Text("drift").font(.system(size: 15, weight: .bold, design: .rounded)).opacity(0.75).padding(.bottom, 14)
         }
-        .foregroundStyle(Color(hex: 0x0A2A33))
+        .foregroundStyle(.white)
         .frame(width: 360, height: 540)
-        .background { IslandScene(tide: 0, sky: .fair(.day), things: things, frozen: true) }
+        .background { IslandScene(tide: 0, sky: Sky(mood: .day), things: things, frozen: true) }
         .clipped()
         .environment(\.colorScheme, .light)
     }
