@@ -13,9 +13,30 @@
 
 </div>
 
-You guess how many hours you really work. Then, for seven days, your iPhone asks what you just did every 20 minutes, and you tell it in one sentence. Your own Mac sorts what you said, and Drift shows you the gap.
+## The goal
 
-The idea is from [this reel](https://www.instagram.com/reel/Dhgp32oRR6z/) by @markbuildsbrands. The island is what makes you keep going.
+**Close the gap between the day you think you had and the day you had.**
+
+Ask someone how much they really work and they'll give you a number. It's usually a guess. Drift gets you the real one. You make your guess first. Then, for seven days, your iPhone asks what you just did every 20 minutes, and you tell it in one sentence. On day 8 it puts the two numbers side by side.
+
+It's built on three ideas:
+
+1. **It has to be easier than lying.** Nobody keeps up a time sheet. You talk for ten seconds, and your own Mac turns it into categories, projects and hours.
+2. **It has to cost something to ignore.** Skip a check-in and the scrolling apps you picked are locked until you answer.
+3. **It has to be worth looking at.** Good days build an island. Wasted hours wash up on it.
+
+It isn't there to fill every minute with work. Rest counts as rest, and dinner with friends counts as life. *Drift* is only the time you didn't mean to spend.
+
+The idea is from [this reel](https://www.instagram.com/reel/Dhgp32oRR6z/) by @markbuildsbrands.
+
+## How a week goes
+
+| | |
+|---|---|
+| **Before you start** | Say how many hours a day you think you work. Pick your waking hours and the apps that eat your time. |
+| **Days 1 to 7** | Every 20 minutes (or 15, 30 or 60): "What have you done since 10:40?" Say it, and get on with your day. |
+| **Any time** | See your real hours, what you drift to and when, your longest stretch of focus, and what your phone says you left out. |
+| **Day 8** | The reveal: what you claimed, what it was, and where the rest went. Keep going if you like. |
 
 ## What it does
 
