@@ -52,8 +52,11 @@ public struct Request: Codable, Sendable {
     public var server: String?
     public var profile: Profile
     public var review: ReviewScope?
+    /// The last Screen Time revision seen, or nil to leave it out.
+    public var usesSince: Int?
 
-    public init(push: [Entry] = [], since: Int = 0, server: String? = nil, profile: Profile, review: ReviewScope? = nil) {
+    public init(push: [Entry] = [], since: Int = 0, server: String? = nil, profile: Profile, review: ReviewScope? = nil, usesSince: Int? = nil) {
+        self.usesSince = usesSince
         self.push = push
         self.since = since
         self.server = server
@@ -73,6 +76,9 @@ public struct Reply: Codable, Sendable {
     /// Why sorting is stuck, in words for the person.
     public var trouble: String?
     public var review: Review?
+    public var uses: [AppUse]?
+    public var usesRev: Int?
+    public var screenTime: ScreenTimeStatus?
 
     public init(server: String, name: String, rev: Int, entries: [Entry], more: Bool, waiting: Int, trouble: String? = nil, review: Review? = nil) {
         self.server = server

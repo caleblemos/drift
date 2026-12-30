@@ -40,6 +40,11 @@ actor Service {
         let changed = try store.changed(since: request.server == id ? request.since : 0)
         var reply = Reply(server: id, name: Host.current().localizedName ?? "Mac", rev: changed.rev, entries: changed.entries,
                           more: changed.entries.count == 200, waiting: try store.waiting().count, trouble: trouble)
+        if let since = request.usesSince {
+            let seen = try store.uses(since: request.server == id ? since : 0)
+            (reply.uses, reply.usesRev, reply.screenTime) = (seen.uses, seen.rev, store.fact("screenTime"))
+            if seen.uses.count == 4000 { reply.more = true }
+        }
         if let scope = request.review { reply.review = try? await review(scope, request.profile) }
         return reply
     }
@@ -94,7 +99,8 @@ actor Service {
         let examples = recent.filter { $0.edited && !$0.transcript.isEmpty && !$0.segments.isEmpty }.suffix(10)
         let before = recent.flatMap(\.segments).filter { $0.end <= entry.end && $0.end > entry.end.addingTimeInterval(-8 * 3600) }
             .sorted { $0.start < $1.start }.suffix(4)
-        let prompt = Sorting.prompt(for: entry, floor: floor, before: Array(before), projects: named.prefix(40).map(\.key), examples: Array(examples))
+        let prompt = Sorting.prompt(for: entry, floor: floor, before: Array(before), projects: named.prefix(40).map(\.key), examples: Array(examples),
+                                    uses: try store.uses(from: floor, to: entry.end))
         let data = try await Claude.ask(prompt, system: Sorting.system, model: Self.sorter, schema: Sorting.schema, folder: folder.appending(path: "work"))
         let answer = try JSONDecoder().decode(Sorting.Answer.self, from: data)
         var sorted = entry
@@ -146,6 +152,11 @@ actor Service {
                 lines.append("- \(time) · **\(s.title)** · \(s.category.label)" + (s.project.map { " · \($0)" } ?? ""))
             }
             if !entry.transcript.isEmpty { lines.append("  > \(entry.transcript.replacingOccurrences(of: "\n", with: " "))") }
+        }
+        let screen = ScreenReport(uses: try store.uses(from: day.start, to: day.end), entries: entries, days: [day], profile: report.profile)
+        if !screen.apps.isEmpty {
+            lines += ["", "Phone \(screen.average.asDuration), scrolling \(screen.scrolling.asDuration), not mentioned \(screen.unsaid.asDuration)", ""]
+            lines += screen.apps.prefix(12).map { "- \($0.name) \($0.minutes.asDuration)" }
         }
         return lines.joined(separator: "\n") + "\n"
     }

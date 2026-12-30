@@ -23,6 +23,7 @@ The idea is from [this reel](https://www.instagram.com/reel/Dhgp32oRR6z/) by @ma
 - **Ignore it and the tide takes your apps.** Five minutes late, the apps you picked lock until you say something.
 - **Your days build it.** Fifteen hours of real work puts up a hut. Ninety minutes of focus lights a lighthouse. Every hour you drift washes up a bottle.
 - **You talk, it sorts.** "Onboarding for ten minutes, then I scrolled reels" becomes two timed activities. If you're too vague, it asks one question back.
+- **Your phone keeps you honest.** Drift can read your Screen Time and show the scrolling you didn't mention, right under what you said you were doing.
 - **An island in the Dynamic Island**, and on the Lock Screen. Also Siri, Shortcuts and the Action button.
 - **Day 8 is the reveal:** what you claimed, what it was, what the tide took, and a poster to share.
 - **The sea stays level when you tilt the phone.** No reason. It's nice.
@@ -47,6 +48,8 @@ scripts/install-phone.sh                   # builds, installs and pairs the iPho
 
 Just looking? `scripts/sim.sh now stats reveal1` builds it for the simulator with a made-up week and saves pictures to `.build/shots`. It needs no account, phone or Claude.
 
+**Screen Time** is off until you allow it. Turn on Settings > Screen Time > Share Across Devices on the iPhone and the Mac, then run `driftd screentime` and follow the two steps.
+
 **Locking apps needs a paid Apple Developer team**, because it uses Screen Time's Family Controls. Sign in under Xcode > Settings > Accounts first. Without that, the script installs everything except the lock and says so.
 
 To work in Xcode: `DRIFT_LOCK=NO xcodegen generate && open Drift.xcodeproj` (or `YES` with the lock).
@@ -56,6 +59,8 @@ To work in Xcode: `DRIFT_LOCK=NO xcodegen generate && open Drift.xcodeproj` (or 
 1. **Phone.** Speech becomes text on the iPhone. The sound never leaves it, and every answer is saved there first.
 2. **Your Mac.** `driftd` receives the text over TLS, with a key the two share once at pairing. Away from home it can use Tailscale. If the Mac is out of reach, answers wait on the phone.
 3. **Claude.** `driftd` runs the `claude` command on your Mac with no tools and no settings, so the text goes to Anthropic under your own account. Haiku sorts, Sonnet writes the read-outs.
+
+**Screen Time, if you turn it on.** iOS doesn't let any app export Screen Time, but macOS keeps a copy of what your iPhone shares through iCloud. `drift-screentime`, a small program separate from `driftd`, reads which app was in front and when. It is the only part with Full Disk Access; it opens no connection and quits after each look. The history then goes to your phone over the same link, and the apps used during a check-in are given to Claude with your answer. Apple doesn't document these files, so a macOS update could break this part.
 
 There is no Drift server and no analytics. The stats are worked out on the phone. Which apps you lock is known only to iOS. The poster shows totals, never what you said.
 
@@ -67,6 +72,7 @@ Your data is in `~/Library/Application Support/Drift`: a SQLite file and one rea
 |---|---|
 | `Kit/Sources/DriftKit` | Shared by both sides: model, storage, link, sorting rules, stats, the tide and what builds the island |
 | `Kit/Sources/driftd` | The Mac service |
+| `Kit/Sources/drift-screentime` | The Screen Time reader |
 | `App/Sources` | The iPhone app, SwiftUI. `Island.swift` is the scene |
 | `App/Extensions` | The Live Activity, and three small extensions for the lock |
 | `art`, `scripts/make-art.swift` | Source art, made with an image model, and the script that bakes it |
@@ -87,5 +93,9 @@ Good to know:
 ## Make it yours
 
 Ideas that would fit: more things for the island, Apple Watch check-ins, a different model for the sorting (it is one file, `Claude.swift`). See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Thanks
+
+The layout of Apple's app history files comes from [ccl-segb](https://github.com/cclgroupltd/ccl-segb) and [nichtlegacy/screentime](https://github.com/nichtlegacy/screentime).
 
 [MIT](LICENSE)

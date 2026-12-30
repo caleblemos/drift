@@ -30,6 +30,7 @@ struct StatsView: View {
                     } else {
                         claimed(report).id("claimed")
                         IsleCard(isle: model.isle).id("island")
+                        screen(model.screen(today.trailing(count))).id("screen")
                         if model.sevenDays != nil {
                             Button { model.reveal() } label: { Label("Replay your seven days", systemImage: "sparkles") }.buttonStyle(MainKey())
                         }
@@ -106,6 +107,35 @@ struct StatsView: View {
         if inflation < -0.05 { return "\(abs(report.gap).asDuration) a day more than you gave yourself" }
         if inflation < 0.05 { return "You called it" }
         return "\(report.gap.asDuration) a day that didn’t happen"
+    }
+
+    // MARK: What the phone saw
+
+    @ViewBuilder private func screen(_ seen: ScreenReport) -> some View {
+        if !seen.apps.isEmpty {
+            let most = seen.apps[0].minutes
+            VStack(alignment: .leading, spacing: 16) {
+                heading("What your phone saw")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(seen.unsaid.asDuration).font(.big(36)).monospacedDigit()
+                    Text(seen.unsaid < 1 ? "of scrolling you didn’t mention. Honest." : "of scrolling you didn’t mention, inside time you called work or life.")
+                        .font(.drift(16)).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
+                }
+                Tiles(items: [
+                    ("Phone a day", seen.average.asDuration, nil), ("Scrolling a day", seen.scrolling.asDuration, nil),
+                    ("Pickups a day", "\(Int(seen.pickups.rounded()))", nil),
+                    ("Honesty", seen.honesty?.formatted(.percent.precision(.fractionLength(0))) ?? "–", nil),
+                    ("Longest scroll", seen.longestScroll?.minutes.asDuration ?? "–", nil), ("After hours, a day", seen.late.asDuration, nil)
+                ])
+                Divider().overlay(Color.ink.opacity(0.06))
+                ForEach(seen.apps.prefix(8)) { Meter(name: $0.name, symbol: nil, minutes: $0.minutes, share: $0.minutes / most, color: $0.isFeed ? Kind.drift.color : Kind.life.color) }
+                if let first = seen.macApps.first {
+                    Text("On your Mac").font(.drift(16, .semibold)).padding(.top, 4)
+                    ForEach(seen.macApps.prefix(5)) { Meter(name: $0.name, symbol: nil, minutes: $0.minutes, share: $0.minutes / first.minutes, color: Kind.work.color) }
+                }
+            }
+            .card()
+        }
     }
 
     // MARK: Where it went

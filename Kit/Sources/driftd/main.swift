@@ -81,10 +81,38 @@ case "report":
         print(try Service.page(argument.flatMap { Day(key: $0) } ?? Day(containing: .now), store: store))
     }
 
+case "screentime":
+    let store = try Store(url: folder.appending(path: "drift.sqlite3"))
+    let status: ScreenTimeStatus? = store.fact("screenTime")
+    let recent = try store.uses(from: .now.addingTimeInterval(-40 * 86400), to: .distantFuture)
+    let phone = recent.filter { $0.device != .mac }
+    switch status?.state {
+    case .ready:
+        let since = phone.first?.start.formatted(date: .abbreviated, time: .omitted) ?? "–", last = phone.last?.end.formatted(date: .abbreviated, time: .shortened) ?? "–"
+        print("On. \(phone.count) app sessions from your phone since \(since), the latest at \(last).")
+    case .empty:
+        print("""
+            Your Mac lets Drift in, but no iPhone shares its Screen Time with it.
+            Turn on Share Across Devices under Settings > Screen Time, on the iPhone and on this Mac. It can take a while to arrive.
+            """)
+    default:
+        print("""
+            Screen Time is off. macOS needs your OK first:
+              1. In the window that opens, press + and choose drift-screentime, or drag it in from Finder.
+              2. Make sure its switch is on. Drift looks again every five minutes, or run: launchctl kickstart gui/$UID/io.github.caleblemos.drift-screentime
+            Only that small program gets access. It reads the app history, never connects to anything, and quits.
+            """)
+        if !CommandLine.arguments.contains("--quiet") {
+            _ = output("/usr/bin/open", ["-R", folder.appending(path: "bin/drift-screentime").path])
+            _ = output("/usr/bin/open", ["x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"])
+        }
+    }
+
 default:
     print("""
         driftd serve               sort entries from the phone
         driftd pair [--link]       show the pairing code
+        driftd screentime          turn on Screen Time, or see how it is doing
         driftd report [week|DAY]   print today, the last 7 days or one day such as 2026-12-29
         """)
 }

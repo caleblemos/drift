@@ -41,6 +41,22 @@ enum Demo {
         }
     }
 
+    /// The phone agrees about the scrolling that was owned up to, and saw some more.
+    static func uses(_ entries: [Entry]) -> [AppUse] {
+        var dice = Dice(state: 7)
+        let ids = ["Instagram reels": "com.burbn.instagram", "Scrolling in bed": "com.zhiliaoapp.musically", "YouTube": "com.google.ios.youtube", "Group chat": "com.apple.MobileSMS"]
+        return entries.flatMap(\.segments).flatMap { s -> [AppUse] in
+            if let app = ids[s.title] { return [AppUse(device: .phone, app: app, start: s.start.addingTimeInterval(60), end: s.end.addingTimeInterval(-30))] }
+            var found = [AppUse]()
+            if s.category == .deep { found.append(AppUse(device: .mac, app: "com.apple.dt.Xcode", start: s.start, end: s.end.addingTimeInterval(-600))) }
+            for app in ["com.apple.MobileSMS", "com.burbn.instagram", "com.apple.mobilesafari"] where Double.random(in: 0...1, using: &dice) < 0.4 {
+                let from = s.start.addingTimeInterval(s.minutes * 60 * Double.random(in: 0.1...0.6, using: &dice))
+                found.append(AppUse(device: .phone, app: app, start: from, end: min(s.end, from.addingTimeInterval(Double.random(in: 90...720, using: &dice)))))
+            }
+            return found
+        }
+    }
+
     static func week() -> (entries: [Entry], profile: Profile, reviews: [String: Review]) {
         var dice = Dice()
         let today = Day(containing: .now)

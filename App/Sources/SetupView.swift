@@ -183,6 +183,9 @@ struct SettingsView: View {
                     .disabled(model.tide.locked)
                 }
                 Section {
+                    LabeledContent("Screen Time", value: model.uses.contains { $0.device != .mac } ? "On" : "Off")
+                } footer: { Text(screenTime) }
+                Section {
                     LabeledContent(model.macName ?? "Your Mac", value: state)
                     if model.isPaired {
                         if let last = model.lastSync { LabeledContent("Last reached", value: last.formatted(.relative(presentation: .named))) }
@@ -205,6 +208,14 @@ struct SettingsView: View {
                 $0.wake = wake
                 $0.sleep = sleep
             }
+        }
+    }
+
+    private var screenTime: String {
+        switch model.screenTime?.state {
+        case .ready: "Drift compares what you say with the apps your phone was in. It arrives through iCloud, so it can run a little behind."
+        case .empty: "Your Mac can’t see this iPhone yet. Turn on Settings > Screen Time > Share Across Devices, here and on the Mac."
+        case .denied, nil: "Compare what you say with what your phone saw. On your Mac, run “driftd screentime” and follow the two steps."
         }
     }
 

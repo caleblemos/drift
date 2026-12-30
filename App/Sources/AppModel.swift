@@ -27,6 +27,9 @@ final class AppModel {
     private(set) var lastSync: Date?
     private(set) var trouble: String?
     private(set) var reviews: [String: Review] = [:]
+    /// What the phone and the Mac recorded, oldest first.
+    private(set) var uses: [AppUse] = []
+    private(set) var screenTime: ScreenTimeStatus?
     var tab = Tab.now
     var day = Day(containing: .now)
     /// Set while a check-in is up.
@@ -82,6 +85,11 @@ final class AppModel {
         tide = Tide(rule: TideRule(profile: held, lastAnswer: isDemo ? .now.addingTimeInterval(-540) : nil, quietUntil: quiet), demo: isDemo)
         let kept = (try? store.entries(from: .now.addingTimeInterval(-400 * 86400), to: .now.addingTimeInterval(86400))) ?? []
         entries = kept
+        #if DEBUG
+        if isDemo { try? store.save(Demo.uses(kept)) }
+        #endif
+        uses = (try? store.uses(from: .now.addingTimeInterval(-62 * 86400), to: .distantFuture)) ?? []
+        screenTime = isDemo ? ScreenTimeStatus(state: .ready) : store.fact("screenTime")
         isle = Self.isle(kept, held)
         if pairing == nil, !isDemo { sync = .unpaired }
     }
@@ -107,6 +115,10 @@ final class AppModel {
         // A single day from the trial run still shows what was said.
         let trial = days.count == 1 && days[0] < Day(containing: profile.began)
         return Report(entries: entries.filter { $0.end > first }, days: days, profile: profile, trial: trial)
+    }
+
+    func screen(_ days: [Day]) -> ScreenReport {
+        ScreenReport(uses: uses.filter { $0.end > days[0].start }, entries: days.flatMap(entries(in:)), days: days, profile: profile)
     }
 
     var isLocked: Bool { tide.locked }
@@ -344,7 +356,7 @@ final class AppModel {
                 rounds += 1
                 let push = try store.unsent()
                 let server: String? = store.fact("server")
-                let reply = try await Link.send(Request(push: push, since: store.fact("since") ?? 0, server: server, profile: profile), to: pairing)
+                let reply = try await Link.send(Request(push: push, since: store.fact("since") ?? 0, server: server, profile: profile, usesSince: store.fact("usesSince") ?? 0), to: pairing)
                 if server != reply.server {
                     // A Mac that hasn’t seen this phone before gets everything.
                     if server != nil { try store.markAllUnsent() }
@@ -353,6 +365,14 @@ final class AppModel {
                 try store.markSent(push)
                 for entry in reply.entries where try store.merge(entry) { show(entry) }
                 try store.set("since", reply.rev)
+                if let new = reply.uses, let rev = reply.usesRev {
+                    if !new.isEmpty {
+                        try store.save(new)
+                        uses = try store.uses(from: .now.addingTimeInterval(-62 * 86400), to: .distantFuture)
+                    }
+                    try store.set("usesSince", rev)
+                }
+                if let status = reply.screenTime { screenTime = status; try? store.set("screenTime", status) }
                 macName = reply.name
                 lastSync = .now
                 trouble = reply.trouble
