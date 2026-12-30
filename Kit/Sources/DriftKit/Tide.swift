@@ -38,6 +38,16 @@ public struct TideRule: Codable, Hashable, Sendable {
         return due.flatMap { isAnswered($0) ? nil : $0 }
     }
 
+    /// The check-in that wants an answer now, from the moment it is due until something is said.
+    public func waiting(at now: Date, calendar: Calendar = .current) -> Date? {
+        missed(at: now, calendar: calendar) ?? slots(around: now, -1...0, calendar).last { $0 <= now }.flatMap { isAnswered($0) ? nil : $0 }
+    }
+
+    /// The next check-in that hasn't been answered ahead of time.
+    public func upcoming(after now: Date, calendar: Calendar = .current) -> Date? {
+        slots(around: now, 0...2, calendar).first { $0 > now && !isAnswered($0) }
+    }
+
     /// The next moment the apps lock if nothing is said.
     public func deadline(after now: Date, calendar: Calendar = .current) -> Date? {
         slots(around: now, 0...2, calendar).first { !isAnswered($0) && $0.addingTimeInterval(Double(grace) * 60) > now }?

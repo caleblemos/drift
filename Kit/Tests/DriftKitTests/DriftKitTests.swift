@@ -210,6 +210,18 @@ private func answer(_ pieces: [(String, String, DriftKit.Category)]) -> Sorting.
         #expect(rule(at(29, 15)).missed(at: at(29, 15), calendar: calendar) == nil)
     }
 
+    @Test func waitsOnlyFromTheCheckInUntilTheAnswer() {
+        let r = rule(at(29, 9, 1))
+        #expect(r.waiting(at: at(29, 9, 19, 59), calendar: calendar) == nil)
+        #expect(r.upcoming(after: at(29, 9, 19, 59), calendar: calendar) == at(29, 9, 20))
+        #expect(r.waiting(at: at(29, 9, 20), calendar: calendar) == at(29, 9, 20))
+        #expect(r.waiting(at: at(29, 9, 26), calendar: calendar) == at(29, 9, 20))
+        #expect(rule(at(29, 9, 22)).waiting(at: at(29, 9, 23), calendar: calendar) == nil)
+        #expect(rule(at(29, 9, 12)).upcoming(after: at(29, 9, 13), calendar: calendar) == at(29, 9, 40))
+        #expect(rule(nil, quiet: at(29, 12)).waiting(at: at(29, 9, 23), calendar: calendar) == nil)
+        #expect(rule(nil, quiet: at(29, 12)).upcoming(after: at(29, 9, 23), calendar: calendar) == at(29, 12))
+    }
+
     @Test func answeringALittleEarlyCounts() {
         #expect(rule(at(29, 9, 12)).missed(at: at(29, 9, 30), calendar: calendar) == nil)
         #expect(rule(at(29, 9, 12)).deadline(after: at(29, 9, 13), calendar: calendar) == at(29, 9, 45))
