@@ -1,0 +1,80 @@
+name: Drift
+# DRIFT_LOCK=NO leaves out the app lock, for a build without Screen Time signing.
+include:
+  - path: lock.yml
+    enable: ${DRIFT_LOCK}
+options:
+  deploymentTarget:
+    iOS: "26.0"
+configFiles: { Debug: Config.xcconfig, Release: Config.xcconfig }
+settings:
+  base:
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+packages:
+  DriftKit:
+    path: Kit
+targets:
+  Drift:
+    type: application
+    platform: iOS
+    sources: [App/Sources, App/Shared, App/Live, App/Assets.xcassets]
+    dependencies:
+      - package: DriftKit
+        product: DriftKit
+      - target: DriftLive
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Drift
+        DriftID: $(DRIFT_ID)
+        NSSupportsLiveActivities: true
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleURLTypes:
+          - CFBundleURLName: $(DRIFT_ID)
+            CFBundleURLSchemes: [drift]
+        BGTaskSchedulerPermittedIdentifiers: [$(DRIFT_ID).refresh]
+        UIBackgroundModes: [fetch]
+        UILaunchScreen: { UIColorName: Launch }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSMicrophoneUsageDescription: Drift listens while you say what you did.
+        NSSpeechRecognitionUsageDescription: Drift turns what you say into text on this iPhone.
+        NSLocalNetworkUsageDescription: Drift sends your entries to your own Mac to be sorted.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(DRIFT_ID)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  DriftLive:
+    type: app-extension
+    platform: iOS
+    sources: [App/Extensions/Live, App/Live]
+    info:
+      path: App/Extensions/Live/Info.plist
+      properties:
+        CFBundleDisplayName: Drift
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: $(DRIFT_ID).live } }
+  DriftUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [App/UITests]
+    dependencies:
+      - target: Drift
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(DRIFT_ID).uitests
+schemes:
+  Drift:
+    build:
+      targets:
+        Drift: all
+        DriftUITests: [test]
+    test:
+      targets: [DriftUITests]

@@ -1,0 +1,25 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Core tests
+        run: swift test --package-path Kit
+  app:
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      matrix: { lock: ["YES", "NO"] }
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen
+      - name: Build the app (lock ${{ matrix.lock }})
+        run: |
+          DRIFT_LOCK=${{ matrix.lock }} xcodegen generate
+          xcodebuild -project Drift.xcodeproj -scheme Drift -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build -quiet

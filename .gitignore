@@ -1,0 +1,8 @@
+.build/
+.DS_Store
+*.xcodeproj
+Kit/.swiftpm/
+Local.xcconfig
+# Written by xcodegen
+Info.plist
+*.entitlements

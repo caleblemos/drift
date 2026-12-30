@@ -1,0 +1,4 @@
+// Your own values go in Local.xcconfig, which git ignores. Start from Local.example.xcconfig.
+DRIFT_ID = com.example.drift
+DEVELOPMENT_TEAM =
+#include? "Local.xcconfig"

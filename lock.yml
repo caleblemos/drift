@@ -1,0 +1,76 @@
+# The app lock. Family Controls needs a paid Apple Developer team, and Xcode signed in to it the first time.
+targetTemplates:
+  TideExtension:
+    type: app-extension
+    platform: iOS
+    dependencies:
+      - package: DriftKit
+        product: DriftKit
+targets:
+  Drift:
+    dependencies:
+      - target: DriftMonitor
+      - target: DriftShield
+      - target: DriftShieldAction
+    entitlements:
+      path: App/Drift.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.$(DRIFT_ID)]
+  DriftMonitor:
+    templates: [TideExtension]
+    sources: [App/Extensions/Monitor, App/Shared]
+    entitlements:
+      path: App/Extensions/Monitor/Monitor.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.$(DRIFT_ID)]
+    info:
+      path: App/Extensions/Monitor/Info.plist
+      properties:
+        CFBundleDisplayName: Drift
+        DriftID: $(DRIFT_ID)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).TideMonitor
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: $(DRIFT_ID).monitor } }
+  DriftShield:
+    templates: [TideExtension]
+    sources: [App/Extensions/Shield, App/Shared]
+    entitlements:
+      path: App/Extensions/Shield/Shield.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.$(DRIFT_ID)]
+    info:
+      path: App/Extensions/Shield/Info.plist
+      properties:
+        CFBundleDisplayName: Drift
+        DriftID: $(DRIFT_ID)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).TideShield
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: $(DRIFT_ID).shield } }
+  DriftShieldAction:
+    templates: [TideExtension]
+    sources: [App/Extensions/ShieldAction, App/Shared]
+    entitlements:
+      path: App/Extensions/ShieldAction/ShieldAction.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.$(DRIFT_ID)]
+    info:
+      path: App/Extensions/ShieldAction/Info.plist
+      properties:
+        CFBundleDisplayName: Drift
+        DriftID: $(DRIFT_ID)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).TideShieldAction
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: $(DRIFT_ID).shieldaction } }
