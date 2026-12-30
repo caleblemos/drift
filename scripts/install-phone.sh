@@ -8,7 +8,7 @@ source scripts/config.sh
 [ -n "$DEVICE" ] || { echo "No paired iPhone in reach. Unlock it and put it on the same Wi-Fi."; exit 1; }
 # iOS only allows the app lock with profiles that Xcode makes once it is signed in to a paid team.
 if [ -z "${DRIFT_LOCK:-}" ]; then
-  if defaults read com.apple.dt.Xcode DVTDeveloperAccountManagerAppleIDLists 2>/dev/null | grep -q username \
+  if defaults read com.apple.dt.Xcode DVTDeveloperAccountManagerAppleIDLists 2>/dev/null | grep -Eq '(username|identifier) = ' \
     || grep -lqa "$ID.monitor" ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/*.mobileprovision 2>/dev/null; then
     export DRIFT_LOCK=YES
   else
