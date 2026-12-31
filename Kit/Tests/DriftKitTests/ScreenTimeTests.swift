@@ -107,6 +107,17 @@ private func use(_ app: String, _ from: Double, _ to: Double, _ device: AppUse.D
         #expect(r.average == 23 && r.scrolling == 18 && r.pickups == 3)
     }
 
+    @Test func daysAndHoursAddUpToTheSame() {
+        let day = Day(containing: base), from = day.start.addingTimeInterval(5.75 * 3600)
+        let uses = [AppUse(device: .phone, app: instagram, start: from, end: from.addingTimeInterval(1800)),
+                    AppUse(device: .phone, app: safari, start: from.addingTimeInterval(-86400), end: from.addingTimeInterval(-86400 + 600)),
+                    AppUse(device: .phone, app: "com.apple.control-center", start: from.addingTimeInterval(3600), end: from.addingTimeInterval(3660))]
+        let r = ScreenReport(uses: uses, entries: [], days: day.trailing(3), profile: Profile(began: .distantPast))
+        #expect(r.bars.map(\.scrolling) == [0, 0, 30] && r.bars.map(\.other) == [0, 10, 0])
+        #expect(r.hours[9] == 25 && r.hours[10] == 15 && r.hours.reduce(0, +) == 40)
+        #expect(r.latest == from.addingTimeInterval(1800) && r.average == 20)
+    }
+
     @Test func nothingLoggedMeansNothingToCompare() {
         #expect(report([use(instagram, 10, 22)], []).honesty == nil)
         #expect(report([], []).isEmpty)

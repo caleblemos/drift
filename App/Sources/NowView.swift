@@ -4,6 +4,7 @@ import SwiftUI
 struct NowView: View {
     @Bindable var model: AppModel
     @State private var settings = false
+    @AppStorage("withoutLock") private var withoutLock = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 15)) { _ in
@@ -113,8 +114,28 @@ struct NowView: View {
         }
     }
 
-    /// What became of the last answer.
+    /// Anything wrong with the lock, or what became of the last answer.
     @ViewBuilder private var last: some View {
+        if model.wantsApps, !withoutLock {
+            VStack(spacing: 10) {
+                Text("Your scrolling apps don’t lock yet.").font(.drift(15, .medium, relativeTo: .subheadline)).multilineTextAlignment(.center)
+                TidePicker(model: model, offersTry: true).buttonStyle(MainKey(onWater: true)).frame(maxWidth: 280)
+                Button("I don’t want a lock") { withAnimation { withoutLock = true } }
+                    .buttonStyle(.plain).font(.drift(14, .medium, relativeTo: .footnote)).opacity(0.85).frame(minHeight: 32)
+            }
+            .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 6).background(Color.deep.opacity(0.62), in: .rect(cornerRadius: 26))
+        } else if let problem = model.tide.problem {
+            Button { settings = true } label: {
+                Label(problem, systemImage: "exclamationmark.triangle.fill").font(.drift(15, .medium, relativeTo: .subheadline)).multilineTextAlignment(.leading)
+                    .padding(.horizontal, 16).padding(.vertical, 10).background(Color.deep.opacity(0.62), in: .rect(cornerRadius: 20))
+            }
+            .buttonStyle(Press()).foregroundStyle(.white)
+        } else {
+            outcome
+        }
+    }
+
+    @ViewBuilder private var outcome: some View {
         if !model.isLocked, !model.seenReveal, model.sevenDays != nil {
             Button { model.reveal() } label: { Label("Your seven days are in", systemImage: "sparkles") }
                 .buttonStyle(MainKey(onWater: true)).frame(maxWidth: 280)

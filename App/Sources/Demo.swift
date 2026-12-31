@@ -3,7 +3,7 @@ import DriftKit
 import SwiftUI
 
 /// Made-up data for the simulator. DRIFT_DEMO=1 turns it on; DRIFT_SCREEN picks now, locked, listen, focus, result, day,
-/// yesterday, stats, sorting, live, live-locked, film, reveal or reveal1 to reveal4, setup or setup1 to setup3. DRIFT_MOOD holds dawn, day, dusk or
+/// yesterday, stats, sorting, live, live-locked, unpicked, film, reveal or reveal1 to reveal4, setup or setup1 to setup3. DRIFT_MOOD holds dawn, day, dusk or
 /// night, DRIFT_TILT leans the phone by some radians, and DRIFT_TIDE sets the water from 0 to 1.
 enum Demo {
     private static let environment = ProcessInfo.processInfo.environment

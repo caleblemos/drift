@@ -8,6 +8,7 @@ final class TideMonitor: DeviceActivityMonitor {
     override func intervalDidEnd(for activity: DeviceActivityName) { check() }
 
     private func check() {
+        TideStore.woke = .now
         guard let state = TideStore.load() else { return }
         if TideStore.apply(state) {
             let content = UNMutableNotificationContent()
@@ -18,7 +19,7 @@ final class TideMonitor: DeviceActivityMonitor {
             content.threadIdentifier = "check-in"
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "tide", content: content, trigger: nil))
         } else if !state.isIn(at: .now) {
-            TideStore.book(state, daily: false)
+            try? TideStore.book(state, daily: false)
         }
     }
 }

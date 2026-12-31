@@ -44,7 +44,7 @@ The idea is from [this reel](https://www.instagram.com/reel/Dhgp32oRR6z/) by @ma
 - **Ignore it and the tide takes your apps.** Five minutes late, the apps you picked lock until you say something.
 - **Your days build it.** Fifteen hours of real work puts up a hut. Ninety minutes of focus lights a lighthouse. Every hour you drift washes up a bottle.
 - **You talk, it sorts.** "Onboarding for ten minutes, then I scrolled reels" becomes two timed activities. If you're too vague, it asks one question back.
-- **Your phone keeps you honest.** Drift can read your Screen Time and show the scrolling you didn't mention, right under what you said you were doing.
+- **Your phone keeps you honest.** Drift can read your Screen Time: every app, day by day and hour by hour, and the scrolling you didn't mention, right under what you said you were doing.
 - **An island in the Dynamic Island**, and on the Lock Screen, but only when a check-in has waited a minute for you. The rest of the time it stays out of your way. Also Siri, Shortcuts and the Action button.
 - **Day 8 is the reveal:** what you claimed, what it was, what the tide took, and a poster to share.
 - **Your sky is its sky.** Real weather, real sunrise and sunset, a different photograph for each. Rain rings on the water, the wind moves the waves and the palms, and the fire is lit after dark.

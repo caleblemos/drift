@@ -7,6 +7,7 @@ struct SetupView: View {
     @State private var step = 0
     @State private var claim: Double
     @State private var interval: Int
+    @AppStorage("withoutLock") private var withoutLock = false
     @State private var wake: Int
     @State private var sleep: Int
     @State private var today = false
@@ -66,7 +67,7 @@ struct SetupView: View {
                     .pickerStyle(.segmented)
                 }
                 if step == 2, model.tide.available, !model.tide.isOn {
-                    Button("Not now") { withAnimation(.snappy) { step += 1 } }.font(.drift(16, .medium)).foregroundStyle(Color.soft).frame(minHeight: 30)
+                    Button("Not now") { withoutLock = true; withAnimation(.snappy) { step += 1 } }.font(.drift(16, .medium)).foregroundStyle(Color.soft).frame(minHeight: 30)
                 } else {
                     Button(step < 3 ? "Next" : today ? "Start day 1" : "Start tomorrow") { step < 3 ? withAnimation(.snappy) { step += 1 } : start() }
                         .buttonStyle(MainKey()).disabled(asking || (step == 1 && sleep <= wake))
@@ -175,10 +176,11 @@ struct SettingsView: View {
                             }
                             if !model.tide.locked { Button("Try it now") { model.tide.change { $0.trying = true }; dismiss() } }
                             Toggle("Lock my apps", isOn: on)
+                            LabeledContent("iOS last checked", value: TideStore.woke?.formatted(.relative(presentation: .named)) ?? "Not yet")
                         }
                     } header: { Text("The tide") } footer: {
                         Text(model.tide.locked ? "The tide’s in. Answer first, then you can change this."
-                             : "Miss a check-in and these apps lock until you answer. “Try it now” locks them right away so you can see it.")
+                             : model.tide.problem ?? "Miss a check-in and these apps lock until you answer. Check-ins run from \(clock(Double(wake + interval))) to \(clock(Double(sleep))), so nothing new locks outside that. “Try it now” locks them right away so you can see it.")
                     }
                     .disabled(model.tide.locked)
                 }

@@ -68,10 +68,11 @@ public enum ScreenTimeFiles {
         return found
     }
 
-    /// The Home Screen, the Lock Screen and the like.
+    /// The Home Screen, the Lock Screen, Control Center and the like.
     static func isBackdrop(_ app: String) -> Bool {
         let name = app.lowercased()
-        return ["com.apple.springboard", "com.apple.loginwindow", "com.apple.screensaver", "com.apple.sleeplockscreen", "com.apple.carplay"].contains { name.hasPrefix($0) }
+        return ["com.apple.springboard", "com.apple.loginwindow", "com.apple.screensaver", "com.apple.sleeplockscreen", "com.apple.carplay",
+                "com.apple.control-center", "com.apple.headphoneproxservice", "com.apple.screenshotservicesservice", "com.apple.passbookuiservice"].contains { name.hasPrefix($0) }
     }
 
     /// The live records of a SEGB file, either version. Stops quietly where a file is cut short.
@@ -171,7 +172,8 @@ public enum Apps {
     private static let others: [String: String] = [
         "com.apple.mobilesafari": "Safari", "com.apple.Safari": "Safari", "com.google.chrome.ios": "Chrome", "com.google.Chrome": "Chrome",
         "company.thebrowser.Browser": "Arc", "com.apple.MobileSMS": "Messages", "com.apple.mobilephone": "Phone", "com.apple.mobilemail": "Mail", "com.apple.mail": "Mail",
-        "com.google.Gmail": "Gmail", "com.apple.camera": "Camera", "com.apple.mobileslideshow": "Photos", "com.apple.Maps": "Maps", "com.google.Maps": "Google Maps",
+        "com.google.Gmail": "Gmail", "com.google.GoogleMobile": "Google", "com.apple.InCallService": "Phone", "com.apple.findmy": "Find My",
+        "com.life360.safetymap": "Life360", "com.withopal.opal": "Opal", "com.apple.camera": "Camera", "com.apple.mobileslideshow": "Photos", "com.apple.Maps": "Maps", "com.google.Maps": "Google Maps",
         "com.apple.mobilenotes": "Notes", "com.apple.mobilecal": "Calendar", "com.apple.iCal": "Calendar", "com.apple.mobiletimer": "Clock", "com.apple.Preferences": "Settings",
         "com.apple.systempreferences": "Settings", "com.apple.facetime": "FaceTime", "com.apple.podcasts": "Podcasts", "com.apple.finder": "Finder", "com.apple.dt.Xcode": "Xcode",
         "com.apple.iphonesimulator": "Simulator", "com.googlecode.iterm2": "iTerm", "com.microsoft.VSCode": "VS Code", "com.todesktop.230313mzl4w4u92": "Cursor",
@@ -201,6 +203,20 @@ public struct ScreenReport: Sendable {
         public var id: String { name }
     }
 
+    public struct Bar: Sendable, Identifiable {
+        public let day: Day
+        public let scrolling: Double
+        public let other: Double
+        public var total: Double { scrolling + other }
+        public var id: String { day.id }
+    }
+
+    /// The phone, one bar for every day asked for.
+    public let bars: [Bar]
+    /// Minutes on the phone in each hour of the clock, in all.
+    public let hours: [Double]
+    /// Until when the phone's record goes.
+    public let latest: Date?
     /// Minutes a day on the phone, for days it recorded anything.
     public let average: Double
     public let scrolling: Double
@@ -221,7 +237,7 @@ public struct ScreenReport: Sendable {
 
     public init(uses: [AppUse], entries: [Entry], days: [Day], profile: Profile, calendar: Calendar = .current) {
         guard let first = days.first, let last = days.last else { preconditionFailure("No days") }
-        let inside = uses.compactMap { $0.clipped(to: first.start, last.end) }.sorted { $0.start < $1.start }
+        let inside = uses.compactMap { $0.clipped(to: first.start, last.end) }.filter { !ScreenTimeFiles.isBackdrop($0.app) }.sorted { $0.start < $1.start }
         let phone = inside.filter { $0.device != .mac }
         func ranked(_ uses: [AppUse]) -> [App] {
             Dictionary(grouping: uses) { Apps.name($0.app) }
@@ -234,6 +250,22 @@ public struct ScreenReport: Sendable {
         average = phone.reduce(0) { $0 + $1.minutes } / used
         let feeds = phone.filter { Apps.isFeed($0.app) }
         scrolling = feeds.reduce(0) { $0 + $1.minutes } / used
+        func minutes(_ uses: [AppUse], in day: Day) -> Double { uses.compactMap { $0.clipped(to: day.start, day.end) }.reduce(0) { $0 + $1.minutes } }
+        bars = days.map { day in
+            let all = minutes(phone, in: day), feed = minutes(feeds, in: day)
+            return Bar(day: day, scrolling: feed, other: all - feed)
+        }
+        var clock = [Double](repeating: 0, count: 24)
+        for use in phone {
+            var at = use.start
+            while at < use.end {
+                let next = min(use.end, calendar.dateInterval(of: .hour, for: at)?.end ?? use.end)
+                clock[calendar.component(.hour, from: at)] += next.timeIntervalSince(at) / 60
+                at = next
+            }
+        }
+        hours = clock
+        latest = phone.map(\.end).max()
         var stretches = 0, reached = Date.distantPast
         for use in phone {
             if use.start.timeIntervalSince(reached) > 60 { stretches += 1 }

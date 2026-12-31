@@ -56,25 +56,37 @@ enum TideStore {
     }
 
     /// Books the wake-ups. One is aimed at the next deadline. iOS can miss a one-off, and allows an app 20 in all, so a
-    /// spread of daily ones checks again through the day.
-    static func book(_ state: State, daily: Bool, at now: Date = .now) {
+    /// spread of daily ones checks again through the day. Throws the first refusal, after trying them all.
+    static func book(_ state: State, daily: Bool, at now: Date = .now) throws {
         guard state.enabled, state.hasApps else { center.stopMonitoring(); return }
+        var refusal: Error?
+        func start(_ name: DeviceActivityName, _ schedule: DeviceActivitySchedule) {
+            do { try center.startMonitoring(name, during: schedule) } catch { refusal = refusal ?? error }
+        }
         if daily {
             center.stopMonitoring()
             let slots = state.rule.profile.slots
             let step = max(1, Int((Double(slots.count) / 16).rounded(.up)))
             for slot in stride(from: 0, to: slots.count, by: step).map({ slots[$0] + state.rule.grace }) where slot + 16 < 1440 {
-                try? center.startMonitoring(DeviceActivityName("daily-\(slot)"), during: DeviceActivitySchedule(
+                start(DeviceActivityName("daily-\(slot)"), DeviceActivitySchedule(
                     intervalStart: DateComponents(hour: slot / 60, minute: slot % 60),
                     intervalEnd: DateComponents(hour: (slot + 16) / 60, minute: (slot + 16) % 60), repeats: true))
             }
         }
         center.stopMonitoring([next])
-        guard let deadline = state.rule.deadline(after: now) else { return }
-        let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
-        try? center.startMonitoring(next, during: DeviceActivitySchedule(
-            intervalStart: Calendar.current.dateComponents(parts, from: deadline),
-            intervalEnd: Calendar.current.dateComponents(parts, from: deadline.addingTimeInterval(1800)), repeats: false))
+        if let deadline = state.rule.deadline(after: now) {
+            let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+            start(next, DeviceActivitySchedule(
+                intervalStart: Calendar.current.dateComponents(parts, from: deadline),
+                intervalEnd: Calendar.current.dateComponents(parts, from: deadline.addingTimeInterval(1800)), repeats: false))
+        }
+        if let refusal { throw refusal }
+    }
+
+    /// The last time iOS woke Drift to check, the only sign from outside that the lock works with the app closed.
+    static var woke: Date? {
+        get { defaults?.object(forKey: "woke") as? Date }
+        set { defaults?.set(newValue, forKey: "woke") }
     }
 
     /// The lock screen's button was pressed, so the app should open ready to listen.

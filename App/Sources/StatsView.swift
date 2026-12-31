@@ -27,10 +27,11 @@ struct StatsView: View {
                     .padding(.top, 8)
                     if report.isEmpty {
                         Text("\(model.auditDay < 1 ? "Your numbers start with day 1. Trial answers only show in Day." : "Your numbers show up here once your first answer is sorted.")").font(.drift(17)).foregroundStyle(Color.soft).card()
+                        screen
                     } else {
                         claimed(report).id("claimed")
+                        screen
                         IsleCard(isle: model.isle).id("island")
-                        screen(model.screen(today.trailing(count))).id("screen")
                         if model.sevenDays != nil {
                             Button { model.reveal() } label: { Label("Replay your seven days", systemImage: "sparkles") }.buttonStyle(MainKey())
                         }
@@ -62,6 +63,10 @@ struct StatsView: View {
     }
 
     private func heading(_ words: String) -> some View { Text(words).font(.drift(19, .semibold, relativeTo: .headline)).accessibilityAddTraits(.isHeader) }
+
+    @ViewBuilder private var screen: some View {
+        if model.uses.contains(where: { $0.device != .mac }) { ScreenCard(model: model, count: count).id("screen") }
+    }
 
     // MARK: Claimed against real
 
@@ -107,35 +112,6 @@ struct StatsView: View {
         if inflation < -0.05 { return "\(abs(report.gap).asDuration) a day more than you gave yourself" }
         if inflation < 0.05 { return "You called it" }
         return "\(report.gap.asDuration) a day that didn’t happen"
-    }
-
-    // MARK: What the phone saw
-
-    @ViewBuilder private func screen(_ seen: ScreenReport) -> some View {
-        if !seen.apps.isEmpty {
-            let most = seen.apps[0].minutes
-            VStack(alignment: .leading, spacing: 16) {
-                heading("What your phone saw")
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(seen.unsaid.asDuration).font(.big(36)).monospacedDigit()
-                    Text(seen.unsaid < 1 ? "of scrolling you didn’t mention. Honest." : "of scrolling you didn’t mention, inside time you called work or life.")
-                        .font(.drift(16)).foregroundStyle(Color.soft).fixedSize(horizontal: false, vertical: true)
-                }
-                Tiles(items: [
-                    ("Phone a day", seen.average.asDuration, nil), ("Scrolling a day", seen.scrolling.asDuration, nil),
-                    ("Pickups a day", "\(Int(seen.pickups.rounded()))", nil),
-                    ("Honesty", seen.honesty?.formatted(.percent.precision(.fractionLength(0))) ?? "–", nil),
-                    ("Longest scroll", seen.longestScroll?.minutes.asDuration ?? "–", nil), ("After hours, a day", seen.late.asDuration, nil)
-                ])
-                Divider().overlay(Color.ink.opacity(0.06))
-                ForEach(seen.apps.prefix(8)) { Meter(name: $0.name, symbol: nil, minutes: $0.minutes, share: $0.minutes / most, color: $0.isFeed ? Kind.drift.color : Kind.life.color) }
-                if let first = seen.macApps.first {
-                    Text("On your Mac").font(.drift(16, .semibold)).padding(.top, 4)
-                    ForEach(seen.macApps.prefix(5)) { Meter(name: $0.name, symbol: nil, minutes: $0.minutes, share: $0.minutes / first.minutes, color: Kind.work.color) }
-                }
-            }
-            .card()
-        }
     }
 
     // MARK: Where it went
@@ -328,7 +304,7 @@ private struct IsleCard: View {
 
 struct Change { let words: String, rising: Bool, good: Bool }
 
-private struct ChangeLine: View {
+struct ChangeLine: View {
     let change: Change
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -343,13 +319,13 @@ private struct ChangeLine: View {
 }
 
 /// Leaves two points of the card showing above each piece of a stack.
-private struct StackGap: Shape {
+struct StackGap: Shape {
     func path(in rect: CGRect) -> Path {
         Path(CGRect(x: rect.minX, y: rect.minY + min(2, rect.height / 2), width: rect.width, height: max(0, rect.height - 2)))
     }
 }
 
-private struct Tiles: View {
+struct Tiles: View {
     let items: [(String, String, Change?)]
     @Environment(\.dynamicTypeSize) private var size
 
@@ -367,7 +343,7 @@ private struct Tiles: View {
     }
 }
 
-private struct Meter: View {
+struct Meter: View {
     let name: String
     let symbol: String?
     let minutes: Double
@@ -391,7 +367,7 @@ private struct Meter: View {
     }
 }
 
-private struct DayAxes: ViewModifier {
+struct DayAxes: ViewModifier {
     let days: [Day]
     func body(content: Content) -> some View {
         content

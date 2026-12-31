@@ -1,3 +1,4 @@
+import DeviceActivity
 import DriftKit
 import FamilyControls
 import SwiftUI
@@ -7,6 +8,8 @@ import SwiftUI
 final class Tide {
     private(set) var state: TideStore.State
     private(set) var locked = false
+    /// Why the lock can't be trusted right now.
+    private(set) var problem: String?
     /// False in a build that isn't signed for Screen Time.
     let available: Bool
 
@@ -38,9 +41,15 @@ final class Tide {
     func change(daily: Bool = false, _ edit: (inout TideStore.State) -> Void) {
         edit(&state)
         guard available, TideStore.folder != nil else { return }
-        try? TideStore.save(state)
-        TideStore.apply(state)
-        TideStore.book(state, daily: daily)
+        problem = nil
+        do {
+            try TideStore.save(state)
+            try TideStore.book(state, daily: daily)
+        } catch DeviceActivityCenter.MonitoringError.unauthorized {
+            problem = "Drift lost its Screen Time permission, so nothing can lock. Pick your apps again to give it back."
+        } catch {
+            problem = "iOS wouldn’t set up the lock. \(error.localizedDescription)"
+        }
         refresh()
     }
 
@@ -54,6 +63,9 @@ final class Tide {
 /// Which apps the tide takes, and a way to see it work.
 struct TidePicker: View {
     let model: AppModel
+    /// Asks whether to lock them right away, to see it work.
+    var offersTry = false
+    @State private var offering = false
     @State private var picking = false
     @State private var refused = false
     @State private var apps = FamilyActivitySelection()
@@ -78,6 +90,11 @@ struct TidePicker: View {
             guard !picking else { return }
             refused = false
             tide.change(daily: true) { $0.apps = apps; $0.enabled = $0.hasApps }
+            offering = offersTry && tide.isOn && tide.problem == nil
         }
+        .alert("See it work?", isPresented: $offering) {
+            Button("Lock them now") { tide.change { $0.trying = true } }
+            Button("Later", role: .cancel) {}
+        } message: { Text("From now on, they lock \(tide.state.rule.grace) minutes after a check-in you skip. Lock them now, and one answer brings them back.") }
     }
 }

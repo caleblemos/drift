@@ -122,6 +122,13 @@ final class AppModel {
     }
 
     var isLocked: Bool { tide.locked }
+    /// The lock works in this build, but no apps were ever picked for it.
+    var wantsApps: Bool {
+        #if DEBUG
+        if isDemo { return Demo.stage == "unpicked" }
+        #endif
+        return tide.available && !tide.state.hasApps
+    }
     var tideLevel: Double {
         #if DEBUG
         if let level = Demo.tide { return level }
