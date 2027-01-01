@@ -95,7 +95,7 @@ public struct Segment: Codable, Hashable, Sendable, Identifiable {
     public var minutes: Double { max(0, end.timeIntervalSince(start) / 60) }
 }
 
-/// One thing said, and what it was sorted into. The phone creates and edits entries; the Mac only sorts them.
+/// One thing said, and what it was sorted into. The phone creates and edits entries; the server only sorts them.
 public struct Entry: Codable, Hashable, Sendable, Identifiable {
     public enum State: String, Codable, Sendable { case waiting, sorted, failed }
 
@@ -110,9 +110,9 @@ public struct Entry: Codable, Hashable, Sendable, Identifiable {
     /// How it felt, from 1 (gone) to 3 (locked in), and whether it was the plan, from 1 (no) to 3 (yes).
     public var focus: Int?
     public var plan: Int?
-    /// Something the Mac wants to know before it can sort this honestly.
+    /// Something the server wants to know before it can sort this honestly.
     public var question: String?
-    /// Set once the segments were chosen by hand. The Mac never sorts these again and learns from them.
+    /// Set once the segments were chosen by hand. The server never sorts these again and learns from them.
     public var edited: Bool
     public var deleted: Bool
     /// Goes up with each change on the phone, so a slow answer never overwrites a newer edit.
@@ -134,7 +134,7 @@ public struct Entry: Codable, Hashable, Sendable, Identifiable {
         self.version = version
     }
 
-    /// Adds the answer to the Mac's question and sends the entry back to be sorted.
+    /// Adds the answer to the server's question and sends the entry back to be sorted.
     public mutating func answer(_ words: String) {
         guard let asked = question else { return }
         transcript += "\nAsked: \(asked)\nAnswer: \(words)"
@@ -231,5 +231,13 @@ public extension Double {
     var asDuration: String {
         let total = Int(self.rounded())
         return total >= 60 ? "\(total / 60)h \(String(format: "%02d", total % 60))m" : "\(total)m"
+    }
+}
+
+public extension Date {
+    /// The way the prompts and the phone are written, whatever language the server is set to.
+    func plainly(date: Date.FormatStyle.DateStyle = .omitted, time: Date.FormatStyle.TimeStyle = .omitted) -> String {
+        formatted(Date.FormatStyle(date: date, time: time, locale: Locale(identifier: "en_US"), timeZone: NSTimeZone.default))
+            .replacingOccurrences(of: "\u{202F}", with: " ")
     }
 }

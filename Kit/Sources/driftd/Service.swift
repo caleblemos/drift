@@ -1,8 +1,7 @@
-import CryptoKit
 import DriftKit
 import Foundation
 
-/// The Mac side: keeps every entry, sorts new ones one at a time and writes the read-outs.
+/// The server's side: keeps every entry, sorts new ones one at a time and writes the read-outs.
 actor Service {
     static let sorter = "claude-haiku-5-5"
     static let writer = "claude-sonnet-5-6"
@@ -28,23 +27,26 @@ actor Service {
             id = UUID().uuidString
             try store.set("server", id)
         }
+        Self.settle(store)
+    }
+
+    /// Keeps this process on the phone's clock.
+    static func settle(_ store: Store) {
+        if let zone = store.fact("timeZone", String.self).flatMap(TimeZone.init(identifier:)) { NSTimeZone.default = zone }
     }
 
     func answer(_ request: Request) async throws -> Reply {
         for entry in request.push { try store.accept(entry) }
-        for day in Set(request.push.map { Day(containing: $0.end) }) { try? export(day) }
         try store.set("profile", request.profile)
+        try store.set("timeZone", request.timeZone)
+        Self.settle(store)
+        for day in Set(request.push.map { Day(containing: $0.end) }) { try? export(day) }
         // Someone is looking, so don’t sit out a long wait.
         if trouble != nil { retryAt = min(retryAt, .now.addingTimeInterval(10)) }
         wake()
         let changed = try store.changed(since: request.server == id ? request.since : 0)
-        var reply = Reply(server: id, name: Host.current().localizedName ?? "Mac", rev: changed.rev, entries: changed.entries,
+        var reply = Reply(server: id, name: ProcessInfo.processInfo.hostName.split(separator: ".").first.map(String.init) ?? "Server", rev: changed.rev, entries: changed.entries,
                           more: changed.entries.count == 200, waiting: try store.waiting().count, trouble: trouble)
-        if let since = request.usesSince {
-            let seen = try store.uses(since: request.server == id ? since : 0)
-            (reply.uses, reply.usesRev, reply.screenTime) = (seen.uses, seen.rev, store.fact("screenTime"))
-            if seen.uses.count == 4000 { reply.more = true }
-        }
         if let scope = request.review { reply.review = try? await review(scope, request.profile) }
         return reply
     }
@@ -99,8 +101,7 @@ actor Service {
         let examples = recent.filter { $0.edited && !$0.transcript.isEmpty && !$0.segments.isEmpty }.suffix(10)
         let before = recent.flatMap(\.segments).filter { $0.end <= entry.end && $0.end > entry.end.addingTimeInterval(-8 * 3600) }
             .sorted { $0.start < $1.start }.suffix(4)
-        let prompt = Sorting.prompt(for: entry, floor: floor, before: Array(before), projects: named.prefix(40).map(\.key), examples: Array(examples),
-                                    uses: try store.uses(from: floor, to: entry.end))
+        let prompt = Sorting.prompt(for: entry, floor: floor, before: Array(before), projects: named.prefix(40).map(\.key), examples: Array(examples))
         let data = try await Claude.ask(prompt, system: Sorting.system, model: Self.sorter, schema: Sorting.schema, folder: folder.appending(path: "work"))
         let answer = try JSONDecoder().decode(Sorting.Answer.self, from: data)
         var sorted = entry
@@ -123,7 +124,7 @@ actor Service {
         guard segments.reduce(0, { $0 + $1.minutes }) >= 60 else { return nil }
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        let basis = SHA256.hash(data: try encoder.encode(segments) + Data("\(profile.claim)".utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
+        let basis = Self.mark(try encoder.encode(segments) + Data("\(profile.claim)".utf8))
         if let known: Review = store.fact(scope.name), known.basis == basis { return known }
         let report = Report(entries: entries, days: days, profile: profile)
         let text = try await Claude.ask(Review.facts(report, entries: entries), system: Review.system, model: Self.writer, folder: folder.appending(path: "work"))
@@ -131,6 +132,11 @@ actor Service {
         guard !review.text.isEmpty else { return nil }
         try store.set(scope.name, review)
         return review
+    }
+
+    /// Tells one set of facts from another (FNV-1a), to see whether a read-out is still current.
+    private static func mark(_ data: Data) -> String {
+        String(data.reduce(0xcbf2_9ce4_8422_2325 as UInt64) { ($0 ^ UInt64($1)) &* 0x100_0000_01b3 }, radix: 16)
     }
 
     // MARK: Files
@@ -143,20 +149,15 @@ actor Service {
     static func page(_ day: Day, store: Store) throws -> String {
         let entries = try store.entries(from: day.start, to: day.end)
         let report = Report(entries: entries, days: [day], profile: store.fact("profile") ?? Profile(), trial: true)
-        var lines = ["# \(day.start.formatted(date: .complete, time: .omitted))", ""]
+        var lines = ["# \(day.start.plainly(date: .complete))", ""]
         lines.append(Kind.allCases.map { "\($0.label) \(report.total($0).asDuration)" }.joined(separator: " · "))
         lines.append("")
         for entry in entries {
             for s in entry.segments {
-                let time = "\(s.start.formatted(date: .omitted, time: .shortened)) to \(s.end.formatted(date: .omitted, time: .shortened))"
+                let time = "\(s.start.plainly(time: .shortened)) to \(s.end.plainly(time: .shortened))"
                 lines.append("- \(time) · **\(s.title)** · \(s.category.label)" + (s.project.map { " · \($0)" } ?? ""))
             }
             if !entry.transcript.isEmpty { lines.append("  > \(entry.transcript.replacingOccurrences(of: "\n", with: " "))") }
-        }
-        let screen = ScreenReport(uses: try store.uses(from: day.start, to: day.end), entries: entries, days: [day], profile: report.profile)
-        if !screen.apps.isEmpty {
-            lines += ["", "Phone \(screen.average.asDuration), scrolling \(screen.scrolling.asDuration), not mentioned \(screen.unsaid.asDuration)", ""]
-            lines += screen.apps.prefix(12).map { "- \($0.name) \($0.minutes.asDuration)" }
         }
         return lines.joined(separator: "\n") + "\n"
     }

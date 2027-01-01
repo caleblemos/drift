@@ -12,7 +12,7 @@ swift build --package-path Kit --scratch-path .build/kit --product driftd 2>&1 |
 .build/kit/debug/driftd serve 2> "$DRIFT_HOME/log" &
 trap 'kill %1 2>/dev/null; cat "$DRIFT_HOME/log"; rm -rf "$DRIFT_HOME"' EXIT
 until grep -q Listening "$DRIFT_HOME/log"; do sleep 0.1; done
-LINK="$(.build/kit/debug/driftd pair --link | sed -E 's/&host=[^&]*//g')&host=127.0.0.1"
+LINK="$(DRIFT_HOST=127.0.0.1 .build/kit/debug/driftd pair)"
 DRIFT_LOCK=NO xcodegen generate -q
 xcrun simctl bootstatus "$DEVICE" -b >/dev/null
 xcrun simctl uninstall "$DEVICE" "$ID" 2>/dev/null || true

@@ -1,6 +1,6 @@
 import XCTest
 
-/// The whole way round on a fresh install: setup, pairing, an answer, sorting on a real Mac service, and a fix by hand.
+/// The whole way round on a fresh install: setup, pairing, an answer, sorting on a real driftd, and a fix by hand.
 /// scripts/ui-test.sh starts a throwaway driftd and passes its pairing link in.
 final class FirstAnswerTests: XCTestCase {
     @MainActor func testFirstAnswer() throws {
@@ -23,8 +23,8 @@ final class FirstAnswerTests: XCTestCase {
         XCTAssertTrue(app.buttons["Talk"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Trial run"].exists)
         app.open(try XCTUnwrap(URL(string: link)))
-        // The simulator's keychain outlives the app, so from the second run on this is a different Mac and has to be agreed to.
-        if app.alerts["Pair with another Mac?"].waitForExistence(timeout: 2) { app.alerts.buttons["Pair"].tap() }
+        // The simulator's keychain outlives the app, so from the second run on this is a different server and has to be agreed to.
+        if app.alerts["Pair with another server?"].waitForExistence(timeout: 2) { app.alerts.buttons["Pair"].tap() }
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 1), "Pairing was refused")
 
         app.buttons["Talk"].tap()
@@ -46,7 +46,7 @@ final class FirstAnswerTests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
 
         app.buttons["Day"].firstMatch.tap()
-        // "Scrolled reels" can only be drift, and it only says so once the Mac has answered.
+        // "Scrolled reels" can only be drift, and it only says so once the server has answered.
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'reels' AND label CONTAINS 'Drift'")).firstMatch.waitForExistence(timeout: 30))
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'northline' AND label CONTAINS '10m'")).firstMatch
         XCTAssertTrue(row.exists)

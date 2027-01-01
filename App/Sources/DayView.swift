@@ -122,7 +122,7 @@ struct DayView: View {
         case let .segment(entry, segment):
             Button { editing = Edit(entry: entry, segment: segment) } label: {
                 line(segment.start, tone: segment.category.kind.color, title: segment.title,
-                     detail: [segment.category.label, segment.project].compactMap { $0 }.joined(separator: " · "), trailing: segment.minutes.asDuration, caught: caught(segment))
+                     detail: [segment.category.label, segment.project].compactMap { $0 }.joined(separator: " · "), trailing: segment.minutes.asDuration)
             }
             .buttonStyle(.plain)
         case let .loose(entry):
@@ -146,14 +146,7 @@ struct DayView: View {
         }
     }
 
-    /// Scrolling the phone recorded inside something else.
-    private func caught(_ segment: Segment) -> String? {
-        guard segment.category.kind == .work || segment.category.kind == .life else { return nil }
-        let seen = ScreenReport.scrolls(model.uses, from: segment.start, to: segment.end).prefix(2)
-        return seen.isEmpty ? nil : seen.map { "\($0.name) \($0.minutes.asDuration)" }.joined(separator: ", ")
-    }
-
-    private func line(_ time: Date, tone: Color, title: String, detail: String, trailing: String, caught: String? = nil) -> some View {
+    private func line(_ time: Date, tone: Color, title: String, detail: String, trailing: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Text(time.clock).font(.drift(13, relativeTo: .footnote)).foregroundStyle(Color.soft).monospacedDigit()
                 .frame(width: 62, alignment: .trailing).padding(.top, 3)
@@ -162,10 +155,6 @@ struct DayView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.drift(17, .medium)).lineLimit(2).multilineTextAlignment(.leading)
                 Text(detail).font(.drift(14, relativeTo: .footnote)).foregroundStyle(Color.soft).multilineTextAlignment(.leading)
-                if let caught {
-                    (Text(Image(systemName: "iphone")).foregroundStyle(Kind.drift.color) + Text(" \(caught)")).font(.drift(14, .medium, relativeTo: .footnote)).multilineTextAlignment(.leading)
-                        .accessibilityLabel("Your phone saw \(caught)")
-                }
             }
             Spacer(minLength: 4)
             Text(trailing).font(.drift(15)).foregroundStyle(Color.soft).monospacedDigit().padding(.top, 1)
@@ -263,7 +252,7 @@ struct SegmentEditor: View {
                 Section("What you said") { Text(entry.said).foregroundStyle(Color.soft) }
                 Section {
                     Button("Delete this activity", role: .destructive) { model.remove(segment, from: entry); dismiss() }
-                } footer: { Text("Your Mac learns from what you change here.") }
+                } footer: { Text("Your server learns from what you change here.") }
             }
             .navigationTitle("Fix it").navigationBarTitleDisplayMode(.inline)
             .toolbar {

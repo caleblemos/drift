@@ -52,20 +52,34 @@ enum Demo {
         }
     }
 
-    /// The phone agrees about the scrolling that was owned up to, and saw some more.
-    static func uses(_ entries: [Entry]) -> [AppUse] {
+    /// Scrolling that was owned up to, and a few minutes here and there that weren't.
+    static func phone(_ entries: [Entry]) -> [PhoneHour] {
         var dice = Dice(state: 7)
-        let ids = ["Instagram reels": "com.burbn.instagram", "Scrolling in bed": "com.zhiliaoapp.musically", "YouTube": "com.google.ios.youtube", "Group chat": "com.apple.MobileSMS"]
-        return entries.flatMap(\.segments).flatMap { s -> [AppUse] in
-            if let app = ids[s.title] { return [AppUse(device: .phone, app: app, start: s.start.addingTimeInterval(60), end: s.end.addingTimeInterval(-30))] }
-            var found = [AppUse]()
-            if s.category == .deep { found.append(AppUse(device: .mac, app: "com.apple.dt.Xcode", start: s.start, end: s.end.addingTimeInterval(-600))) }
-            for app in ["com.apple.MobileSMS", "com.burbn.instagram", "com.apple.mobilesafari"] where Double.random(in: 0...1, using: &dice) < 0.4 {
-                let from = s.start.addingTimeInterval(s.minutes * 60 * Double.random(in: 0.1...0.6, using: &dice))
-                found.append(AppUse(device: .phone, app: app, start: from, end: min(s.end, from.addingTimeInterval(Double.random(in: 90...720, using: &dice)))))
+        let names = ["Instagram reels": "Instagram", "Scrolling in bed": "TikTok", "YouTube": "YouTube", "Group chat": "Messages"], feeds: Set = ["Instagram", "TikTok", "YouTube"]
+        var hours = [Date: PhoneHour]()
+        func add(_ name: String, _ from: Date, _ to: Date) {
+            var at = from
+            while at < to {
+                let hour = Calendar.current.dateInterval(of: .hour, for: at)!, next = min(to, hour.end), minutes = next.timeIntervalSince(at) / 60
+                var known = hours[hour.start] ?? PhoneHour(start: hour.start, minutes: 0)
+                known.minutes += minutes
+                known.pickups += at == from ? 1 : 0
+                if minutes * 60 > known.longest?.duration ?? 0 { known.longest = DateInterval(start: at, end: next) }
+                known.apps.append(.init(name: name, minutes: minutes, isFeed: feeds.contains(name)))
+                hours[hour.start] = known
+                at = next
             }
-            return found
         }
+        for s in entries.flatMap(\.segments) {
+            if let app = names[s.title] { add(app, s.start.addingTimeInterval(60), s.end.addingTimeInterval(-30)); continue }
+            var at = s.start
+            for app in ["Messages", "Instagram", "Safari"] where Double.random(in: 0...1, using: &dice) < 0.4 {
+                let end = min(s.end, at.addingTimeInterval(Double.random(in: 90...720, using: &dice)))
+                add(app, at, end)
+                at = end
+            }
+        }
+        return Array(hours.values)
     }
 
     static func week() -> (entries: [Entry], profile: Profile, reviews: [String: Review]) {

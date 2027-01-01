@@ -21,7 +21,7 @@ targets:
   Drift:
     type: application
     platform: iOS
-    sources: [App/Sources, App/Shared, App/Live, App/Assets.xcassets]
+    sources: [App/Sources, App/Shared, App/Live, App/Report, App/Assets.xcassets]
     dependencies:
       - package: DriftKit
         product: DriftKit
@@ -45,7 +45,7 @@ targets:
         NSLocationDefaultAccuracyReduced: true
         NSMicrophoneUsageDescription: Drift listens while you say what you did.
         NSSpeechRecognitionUsageDescription: Drift turns what you say into text on this iPhone.
-        NSLocalNetworkUsageDescription: Drift sends your entries to your own Mac to be sorted.
+        NSLocalNetworkUsageDescription: Drift sends your entries to your own server to be sorted.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(DRIFT_ID)

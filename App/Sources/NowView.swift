@@ -170,9 +170,9 @@ struct NowView: View {
 
     private var waiting: String {
         switch model.sync {
-        case .unpaired: "Saved. Pair your Mac to sort it."
-        case .away: "Saved. Sorts when your Mac is in reach."
-        case .idle, .working: model.trouble ?? "Sorting on your Mac…"
+        case .unpaired: "Saved. Pair your server to sort it."
+        case .away: "Saved. Sorts when your server is in reach."
+        case .idle, .working: model.trouble ?? "Sorting…"
         }
     }
 }

@@ -107,6 +107,7 @@ public enum OpenMeteo {
         return WeatherReading(code: answer.current.weather_code, wind: answer.current.wind_speed_10m, sun: sun ?? .byClock(now), fetched: now)
     }
 
+    #if canImport(Network)
     public static func look(latitude: Double, longitude: Double) async throws -> WeatherReading {
         let session = URLSession(configuration: .ephemeral)
         defer { session.finishTasksAndInvalidate() }
@@ -114,4 +115,5 @@ public enum OpenMeteo {
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         return try reading(from: data, at: .now)
     }
+    #endif
 }

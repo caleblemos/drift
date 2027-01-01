@@ -41,7 +41,7 @@ struct SetupView: View {
             Group {
                 switch step {
                 case 0: page("How many hours do you really work a day?", "Go with your gut. In seven days you’ll see how close you were.")
-                case 1: page("Every \(interval) minutes, say what you did", "Your Mac does the rest.")
+                case 1: page("Every \(interval) minutes, say what you did", "Your server does the rest.")
                 case 2: page("Ignore it and the tide comes in", model.tide.available
                              ? "Miss a check-in by five minutes and the apps you pick lock until you answer."
                              : "Locking your scrolling apps isn’t switched on in this build yet. Everything else is ready.")
@@ -191,18 +191,21 @@ struct SettingsView: View {
                          : "Allow location in iOS Settings > Apps > Drift and the island gets your real weather, sunrise and sunset.")
                 }
                 Section {
-                    LabeledContent("Screen Time", value: model.uses.contains { $0.device != .mac } ? "On" : "Off")
-                } footer: { Text(screenTime) }
+                    LabeledContent("Screen Time", value: model.tide.canRead ? "On" : "Off")
+                } footer: {
+                    Text(!model.tide.available ? "This build isn’t signed for Screen Time." : model.tide.canRead ? "Your apps, hours and pickups are in Stats. iOS shows them there and keeps them on this iPhone."
+                         : "Turn it on in Stats to see your apps, hours and pickups next to what you said.")
+                }
                 Section {
-                    LabeledContent(model.macName ?? "Your Mac", value: state)
+                    LabeledContent(model.serverName ?? "Your server", value: state)
                     if model.isPaired {
                         if let last = model.lastSync { LabeledContent("Last reached", value: last.formatted(.relative(presentation: .named))) }
                         if model.unsorted > 0 { LabeledContent("Waiting to be sorted", value: "\(model.unsorted)") }
                         Button("Sync now") { model.syncNow() }
                     }
-                } header: { Text("Mac") } footer: {
-                    Text(model.trouble ?? (model.isPaired ? "Answers you give away from home wait here and sort when your Mac is in reach."
-                                                          : "On your Mac, run “driftd pair” and point the iPhone camera at the code."))
+                } header: { Text("Server") } footer: {
+                    Text(model.trouble ?? (model.isPaired ? "Answers wait here when your server is out of reach. Keep Tailscale on and they sort from anywhere."
+                                                          : "Connect this iPhone to your Mac once and run scripts/install-phone.sh to pair it."))
                 }
             }
             .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
@@ -216,14 +219,6 @@ struct SettingsView: View {
                 $0.wake = wake
                 $0.sleep = sleep
             }
-        }
-    }
-
-    private var screenTime: String {
-        switch model.screenTime?.state {
-        case .ready: "Drift compares what you say with the apps your phone was in. It arrives through iCloud, so it can run a little behind."
-        case .empty: "Your Mac can’t see this iPhone yet. Turn on Settings > Screen Time > Share Across Devices, here and on the Mac."
-        case .denied, nil: "Compare what you say with what your phone saw. On your Mac, run “driftd screentime” and follow the two steps."
         }
     }
 

@@ -112,15 +112,15 @@ struct Root: View {
         .alert("Drift", isPresented: Binding { model.notice != nil } set: { if !$0 { model.notice = nil } }) {
             Button("OK") {}
         } message: { Text(model.notice ?? "") }
-        .alert("Pair with another Mac?", isPresented: Binding { model.proposed != nil } set: { if !$0 { model.proposed = nil } }, presenting: model.proposed) { pairing in
+        .alert("Pair with another server?", isPresented: Binding { model.proposed != nil } set: { if !$0 { model.proposed = nil } }, presenting: model.proposed) { pairing in
             Button("Pair") { model.pair(pairing) }
-            Button("Keep \(model.macName ?? "this one")", role: .cancel) {}
+            Button("Keep \(model.serverName ?? "this one")", role: .cancel) {}
         } message: { Text("Everything you say would go to \($0.hosts.first ?? "it") from now on. Only do this if you just asked for it.") }
         .task {
             #if DEBUG
             Demo.open(model)
             #endif
-            // Bring the tide in on time, and keep trying the Mac while something is unsorted.
+            // Bring the tide in on time, and keep trying the server while something is unsorted.
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
                 guard UIApplication.shared.applicationState == .active else { continue }

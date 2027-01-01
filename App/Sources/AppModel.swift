@@ -23,13 +23,10 @@ final class AppModel {
     private(set) var ready: Bool
     private(set) var quietUntil: Date?
     private(set) var sync = Sync.idle
-    private(set) var macName: String?
+    private(set) var serverName: String?
     private(set) var lastSync: Date?
     private(set) var trouble: String?
     private(set) var reviews: [String: Review] = [:]
-    /// What the phone and the Mac recorded, oldest first.
-    private(set) var uses: [AppUse] = []
-    private(set) var screenTime: ScreenTimeStatus?
     var tab = Tab.now
     var day = Day(containing: .now)
     /// Set while a check-in is up.
@@ -40,7 +37,7 @@ final class AppModel {
     private(set) var arrived: Thing?
     var revealing = false
     private(set) var seenReveal: Bool
-    /// A different Mac that wants to pair, waiting for a yes.
+    /// A different server that wants to pair, waiting for a yes.
     var proposed: Pairing?
     private(set) var typing = false
     let tide: Tide
@@ -64,32 +61,27 @@ final class AppModel {
         var held: Profile = store.fact("profile") ?? Profile()
         var quiet: Date? = store.fact("quietUntil")
         var isReady = (store.fact("setup") ?? 0) >= Self.setup
-        var mac: String? = store.fact("macName")
+        var name: String? = store.fact("serverName")
         var reached: Date? = store.fact("lastSync")
         var written: [String: Review] = [:]
         #if DEBUG
         if isDemo {
             let demo = Demo.week()
             for entry in demo.entries { try? store.save(entry) }
-            (held, quiet, isReady, mac, reached, written) = (demo.profile, nil, Demo.setupStep == nil, "MacBook Pro", .now, demo.reviews)
+            (held, quiet, isReady, name, reached, written) = (demo.profile, nil, Demo.setupStep == nil, "home-server", .now, demo.reviews)
         }
         #endif
         seenReveal = isDemo || store.fact("seenReveal") == true
         profile = held
         quietUntil = quiet
         ready = isReady
-        macName = mac
+        serverName = name
         lastSync = reached
         reviews = written
         pairing = isDemo ? nil : Keychain.pairing
         tide = Tide(rule: TideRule(profile: held, lastAnswer: isDemo ? .now.addingTimeInterval(-540) : nil, quietUntil: quiet), demo: isDemo)
         let kept = (try? store.entries(from: .now.addingTimeInterval(-400 * 86400), to: .now.addingTimeInterval(86400))) ?? []
         entries = kept
-        #if DEBUG
-        if isDemo { try? store.save(Demo.uses(kept)) }
-        #endif
-        uses = (try? store.uses(from: .now.addingTimeInterval(-62 * 86400), to: .distantFuture)) ?? []
-        screenTime = isDemo ? ScreenTimeStatus(state: .ready) : store.fact("screenTime")
         isle = Self.isle(kept, held)
         if pairing == nil, !isDemo { sync = .unpaired }
     }
@@ -115,10 +107,6 @@ final class AppModel {
         // A single day from the trial run still shows what was said.
         let trial = days.count == 1 && days[0] < Day(containing: profile.began)
         return Report(entries: entries.filter { $0.end > first }, days: days, profile: profile, trial: trial)
-    }
-
-    func screen(_ days: [Day]) -> ScreenReport {
-        ScreenReport(uses: uses.filter { $0.end > days[0].start }, entries: days.flatMap(entries(in:)), days: days, profile: profile)
     }
 
     var isLocked: Bool { tide.locked }
@@ -216,7 +204,7 @@ final class AppModel {
         change(&entry) { $0.answer(words) }
     }
 
-    /// Carries the last activity on, without asking the Mac.
+    /// Carries the last activity on, without asking the server.
     func logSame() {
         guard let last = entries.flatMap(\.segments).max(by: { $0.end < $1.end }) else { return }
         let window = window
@@ -316,7 +304,7 @@ final class AppModel {
         syncNow()
     }
 
-    // MARK: The Mac
+    // MARK: The server
 
     var isPaired: Bool { pairing != nil || isDemo }
     var unsorted: Int { entries.count { $0.state == .waiting } }
@@ -324,7 +312,7 @@ final class AppModel {
     func open(_ url: URL) {
         if url.host() == "talk" { tab = .now; listen(); return }
         guard let pairing = Pairing(url: url) else { return }
-        // Any page can open a link, so a new Mac never takes over from the old one without a yes.
+        // Any page can open a link, so a new server never takes over from the old one without a yes.
         if let known = self.pairing, known.key != pairing.key { proposed = pairing } else { pair(pairing) }
     }
 
@@ -339,7 +327,7 @@ final class AppModel {
         guard pairing != nil else { return }
         guard syncing == nil else { return }
         // Buys a little time to send what was just said when the app is on its way out.
-        let hold = UIApplication.shared.beginBackgroundTask(withName: "Send to Mac")
+        let hold = UIApplication.shared.beginBackgroundTask(withName: "Send to server")
         syncing = Task {
             await exchange()
             syncing = nil
@@ -364,27 +352,19 @@ final class AppModel {
                 rounds += 1
                 let push = try store.unsent()
                 let server: String? = store.fact("server")
-                let reply = try await Link.send(Request(push: push, since: store.fact("since") ?? 0, server: server, profile: profile, usesSince: store.fact("usesSince") ?? 0), to: pairing)
+                let reply = try await Link.send(Request(push: push, since: store.fact("since") ?? 0, server: server, profile: profile), to: pairing)
                 if server != reply.server {
-                    // A Mac that hasn’t seen this phone before gets everything.
+                    // A server that hasn’t seen this phone before gets everything.
                     if server != nil { try store.markAllUnsent() }
                     try store.set("server", reply.server)
                 }
                 try store.markSent(push)
                 for entry in reply.entries where try store.merge(entry) { show(entry) }
                 try store.set("since", reply.rev)
-                if let new = reply.uses, let rev = reply.usesRev {
-                    if !new.isEmpty {
-                        try store.save(new)
-                        uses = try store.uses(from: .now.addingTimeInterval(-62 * 86400), to: .distantFuture)
-                    }
-                    try store.set("usesSince", rev)
-                }
-                if let status = reply.screenTime { screenTime = status; try? store.set("screenTime", status) }
-                macName = reply.name
+                serverName = reply.name
                 lastSync = .now
                 trouble = reply.trouble
-                try? store.set("macName", reply.name)
+                try? store.set("serverName", reply.name)
                 try? store.set("lastSync", lastSync)
                 if reply.more || (try? store.unsent(limit: 1).isEmpty) == false { continue }
                 guard reply.waiting > 0, reply.trouble == nil, UIApplication.shared.applicationState != .background else { break }

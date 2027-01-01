@@ -1,7 +1,7 @@
 import DriftKit
 import SwiftUI
 
-/// One check-in: say it, two taps, then what the Mac made of it and anything it still wants to know.
+/// One check-in: say it, two taps, then what the server made of it and anything it still wants to know.
 struct CheckInView: View {
     let model: AppModel
     let window: Window
@@ -29,7 +29,7 @@ struct CheckInView: View {
     }
 
     private var saved: Entry? { entry.flatMap { id in model.entries.first { $0.id == id } } }
-    /// The Mac's follow-up, while it is being answered.
+    /// The server's follow-up, while it is being answered.
     private var question: String? { stage == .talk || stage == .type ? saved?.question : nil }
 
     var body: some View {
@@ -128,7 +128,7 @@ struct CheckInView: View {
             model.answer(said, for: saved)
             stage = .result
         } else {
-            // Saved at once, which also unlocks the apps. It goes to the Mac with the two taps.
+            // Saved at once, which also unlocks the apps. It goes to the server with the two taps.
             entry = model.log(said, over: Window(start: start, end: window.end), send: false)
             stage = .focus
         }
@@ -240,11 +240,11 @@ struct CheckInView: View {
                 switch saved.state {
                 case .waiting:
                     Text(model.sync == .away || model.sync == .unpaired ? "Got it" : "Sorting…").font(.big(34, .bold))
-                    Text(model.sync == .away || model.sync == .unpaired ? "It’s saved here and sorts when your Mac is in reach." : model.trouble ?? "Your Mac is on it.")
+                    Text(model.sync == .away || model.sync == .unpaired ? "It’s saved here and sorts when your server is in reach." : model.trouble ?? "Your server is on it.")
                         .font(.drift(19)).foregroundStyle(Color.soft)
                 case .failed:
                     Text("Got it").font(.big(34, .bold))
-                    Text("Your Mac couldn’t sort this one. You can set it by hand in Day.").font(.drift(19)).foregroundStyle(Color.soft)
+                    Text("Your server couldn’t sort this one. You can set it by hand in Day.").font(.drift(19)).foregroundStyle(Color.soft)
                 case .sorted:
                     Text(saved.question ?? saved.reply ?? "Logged").font(.big(saved.question == nil ? 28 : 32, .bold)).fixedSize(horizontal: false, vertical: true)
                     if !saved.segments.isEmpty {

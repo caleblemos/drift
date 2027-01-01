@@ -1,3 +1,4 @@
+#if canImport(Network)
 import Foundation
 import Testing
 @testable import DriftKit
@@ -9,7 +10,7 @@ struct Live {
         let environment = ProcessInfo.processInfo.environment
         let home = URL(filePath: try #require(environment["DRIFT_LIVE_HOME"]))
         let port = try #require(environment["DRIFT_PORT"].flatMap(UInt16.init))
-        let pairing = Pairing(key: try Data(contentsOf: home.appending(path: "key")), hosts: ["127.0.0.1"], port: port)
+        let pairing = Pairing(key: try Data(contentsOf: home.appending(path: "key")), hosts: [environment["DRIFT_HOST"] ?? "127.0.0.1"], port: port)
         let day = Day(containing: .now).adding(-1)
         func at(_ hour: Int, _ minute: Int = 0) -> Date { day.start.addingTimeInterval(Double((hour - 4) * 60 + minute) * 60) }
 
@@ -27,13 +28,10 @@ struct Live {
             (at(23, 0), at(24, 20), "back on northline until midnight then I just doom scrolled")
         ]
         let entries = said.map { Entry(start: $0.0, end: $0.1, transcript: $0.2) }
-        // The phone disagrees about one of them.
-        try Store(url: home.appending(path: "drift.sqlite3")).save([AppUse(device: .phone, app: "com.burbn.instagram", start: at(16, 32), end: at(16, 44))])
-        var request = Request(push: entries, profile: Profile(claim: 9, began: day.start), usesSince: 0)
+        var request = Request(push: entries, profile: Profile(claim: 9, began: day.start))
         var latest = [UUID: Entry]()
         let began = Date.now
         var reply = try await Link.send(request, to: pairing)
-        #expect(reply.uses?.count == 1)
         while true {
             for entry in reply.entries { latest[entry.id] = entry }
             #expect(reply.trouble == nil)
@@ -53,8 +51,6 @@ struct Live {
             }
             #expect(sorted.state == .sorted)
         }
-        let caught = latest.values.filter { $0.transcript.contains("pricing page") }.flatMap(\.segments).filter { $0.category == .drift }.reduce(0) { $0 + $1.minutes }
-        #expect((9...15).contains(caught))
         let all = latest.values.flatMap(\.segments).sorted { $0.start < $1.start }
         #expect(zip(all, all.dropFirst()).allSatisfy { $0.end <= $1.start.addingTimeInterval(0.001) })
         let review = try await Link.send(Request(since: reply.rev, server: reply.server, profile: request.profile,
@@ -63,3 +59,4 @@ struct Live {
         #expect(review?.text.isEmpty == false)
     }
 }
+#endif

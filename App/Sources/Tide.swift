@@ -10,11 +10,14 @@ final class Tide {
     private(set) var locked = false
     /// Why the lock can't be trusted right now.
     private(set) var problem: String?
+    /// iOS lets Drift use Screen Time, for the lock and for the numbers in Stats.
+    private(set) var canRead: Bool
     /// False in a build that isn't signed for Screen Time.
     let available: Bool
 
     init(rule: TideRule, demo: Bool) {
         available = demo || TideStore.folder != nil
+        canRead = demo || AuthorizationCenter.shared.authorizationStatus == .approved
         state = TideStore.load() ?? TideStore.State(rule: rule)
         state.rule.profile = rule.profile
         state.rule.quietUntil = rule.quietUntil
@@ -33,8 +36,9 @@ final class Tide {
 
     func authorize() async -> Bool {
         if TideStore.folder == nil { return available }
-        do { try await AuthorizationCenter.shared.requestAuthorization(for: .individual); return true }
-        catch { return false }
+        do { try await AuthorizationCenter.shared.requestAuthorization(for: .individual) } catch { return false }
+        canRead = true
+        return true
     }
 
     /// Changes the rule, matches the shields to it and books the next wake-ups.
@@ -56,6 +60,7 @@ final class Tide {
     func refresh() {
         guard TideStore.folder != nil else { return }
         TideStore.apply(state)
+        canRead = AuthorizationCenter.shared.authorizationStatus == .approved
         locked = state.isIn(at: .now)
     }
 }

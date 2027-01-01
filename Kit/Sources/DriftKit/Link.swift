@@ -1,11 +1,13 @@
 import Foundation
+#if canImport(Network)
 import Network
 import Security
+#endif
 
-/// Where the Mac is and the key both sides hold. It travels once, inside a `drift://pair` link.
+/// Where the server is and the key both sides hold. It travels once, inside a `drift://pair` link.
 public struct Pairing: Codable, Hashable, Sendable {
     public var key: Data
-    /// Tried in order: the Mac's local name at home, then its Tailscale name.
+    /// Tried in order.
     public var hosts: [String]
     public var port: UInt16
     public static let port: UInt16 = 4747
@@ -17,9 +19,9 @@ public struct Pairing: Codable, Hashable, Sendable {
     }
 
     public static func newKey() -> Data {
-        var bytes = [UInt8](repeating: 0, count: 32)
-        precondition(SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess)
-        return Data(bytes)
+        // The system's own generator, made for keys on Apple's systems and on Linux.
+        var dice = SystemRandomNumberGenerator()
+        return Data((0..<32).map { _ in UInt8.random(in: .min ... .max, using: &dice) })
     }
 
     public var url: URL {
@@ -52,11 +54,10 @@ public struct Request: Codable, Sendable {
     public var server: String?
     public var profile: Profile
     public var review: ReviewScope?
-    /// The last Screen Time revision seen, or nil to leave it out.
-    public var usesSince: Int?
+    /// Where the phone is. The server's own clock means nothing to a day that starts at 4 AM.
+    public var timeZone = TimeZone.current.identifier
 
-    public init(push: [Entry] = [], since: Int = 0, server: String? = nil, profile: Profile, review: ReviewScope? = nil, usesSince: Int? = nil) {
-        self.usesSince = usesSince
+    public init(push: [Entry] = [], since: Int = 0, server: String? = nil, profile: Profile, review: ReviewScope? = nil) {
         self.push = push
         self.since = since
         self.server = server
@@ -76,9 +77,6 @@ public struct Reply: Codable, Sendable {
     /// Why sorting is stuck, in words for the person.
     public var trouble: String?
     public var review: Review?
-    public var uses: [AppUse]?
-    public var usesRev: Int?
-    public var screenTime: ScreenTimeStatus?
 
     public init(server: String, name: String, rev: Int, entries: [Entry], more: Bool, waiting: Int, trouble: String? = nil, review: Review? = nil) {
         self.server = server
@@ -101,9 +99,21 @@ public struct LinkError: LocalizedError, Equatable {
 /// neither side needs a certificate. Each message is a 4-byte length and JSON.
 public enum Link {
     static let limit = 8 << 20
+
+    public static func framed(_ body: Data) -> Data { withUnsafeBytes(of: UInt32(body.count).bigEndian) { Data($0) } + body }
+
+    /// What the 4 bytes in front say is coming, if that is a sane amount.
+    public static func length(_ head: Data) -> Int? {
+        let count = head.reduce(0) { $0 << 8 | Int($1) }
+        return count > 0 && count <= limit ? count : nil
+    }
+}
+
+#if canImport(Network)
+public extension Link {
     private static let queue = DispatchQueue(label: "drift.link", attributes: .concurrent)
 
-    static func parameters(_ key: Data) -> NWParameters {
+    private static func parameters(_ key: Data) -> NWParameters {
         let tls = NWProtocolTLS.Options()
         let options = tls.securityProtocolOptions
         let secret = key.withUnsafeBytes { DispatchData(bytes: $0) }
@@ -118,7 +128,7 @@ public enum Link {
         return NWParameters(tls: tls, tcp: tcp)
     }
 
-    public static func send(_ request: Request, to pairing: Pairing, timeout: TimeInterval = 12) async throws -> Reply {
+    static func send(_ request: Request, to pairing: Pairing, timeout: TimeInterval = 12) async throws -> Reply {
         let body = try JSONEncoder().encode(request)
         for host in pairing.hosts {
             guard let port = NWEndpoint.Port(rawValue: pairing.port) else { break }
@@ -132,11 +142,11 @@ public enum Link {
             return try JSONDecoder().decode(Reply.self, from: data)
         }
         try Task.checkCancellation()
-        throw LinkError("Can’t reach your Mac right now.")
+        throw LinkError("Can’t reach your server right now.")
     }
 
-    /// Listens until the process ends. `answer` runs once per connection.
-    public static func listen(key: Data, port: UInt16, answer: @escaping @Sendable (Request) async throws -> Reply) throws -> NWListener {
+    /// Listens until the process ends, for tests and the simulator. `answer` runs once per connection.
+    static func listen(key: Data, port: UInt16, answer: @escaping @Sendable (Request) async throws -> Reply) throws -> NWListener {
         let parameters = parameters(key)
         parameters.allowLocalEndpointReuse = true
         let listener = try NWListener(using: parameters, on: NWEndpoint.Port(rawValue: port)!)
@@ -211,8 +221,7 @@ public enum Link {
 
     private static func write(_ body: Data, to connection: NWConnection) async throws {
         guard body.count <= limit else { throw LinkError("Too much to send at once.") }
-        var message = withUnsafeBytes(of: UInt32(body.count).bigEndian) { Data($0) }
-        message.append(body)
+        let message = framed(body)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             connection.send(content: message, completion: .contentProcessed { error in
                 if let error { continuation.resume(throwing: error) } else { continuation.resume() }
@@ -221,9 +230,7 @@ public enum Link {
     }
 
     private static func read(from connection: NWConnection) async throws -> Data {
-        let head = try await receive(4, from: connection)
-        let count = head.reduce(0) { $0 << 8 | Int($1) }
-        guard count > 0, count <= limit else { throw LinkError("Unexpected message.") }
+        guard let count = length(try await receive(4, from: connection)) else { throw LinkError("Unexpected message.") }
         return try await receive(count, from: connection)
     }
 
@@ -236,3 +243,4 @@ public enum Link {
         }
     }
 }
+#endif

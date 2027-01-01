@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Drift for the paired iPhone, installs it and pairs it with this Mac. Unlock the phone first.
+# Builds Drift for the paired iPhone, installs it and pairs it with your server. Unlock the phone first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DEVICE="${1:-$(xcrun devicectl list devices 2>/dev/null | awk '/available \(paired\)|connected/ && /iPhone/ {for (i=1;i<=NF;i++) if ($i ~ /^[0-9A-F]{8}-[0-9A-F-]+$/) {print $i; exit}}')}"
@@ -26,10 +26,9 @@ if [ "$DRIFT_LOCK" = YES ]; then
   codesign -d --entitlements - --xml "$APP" 2>/dev/null | grep -q family-controls || { echo "The build is missing the app lock permission."; exit 1; }
 fi
 xcrun devicectl device install app --device "$DEVICE" "$APP" | grep -E "installed|bundleID|ERROR" || true
-driftd="$HOME/Library/Application Support/Drift/bin/driftd"
-if [ -x "$driftd" ]; then
-  xcrun devicectl device process launch --terminate-existing --device "$DEVICE" --payload-url "$("$driftd" pair --link)" "$ID" >/dev/null \
-    && echo "Installed and opened with the pairing link. Tap Allow when iOS asks about devices on your local network." || echo "Installed, but it couldn't be opened. Unlock the phone, then run: driftd pair"
+if LINK="$([ -n "$SERVER" ] && scripts/server.sh pair)"; then
+  xcrun devicectl device process launch --terminate-existing --device "$DEVICE" --payload-url "$LINK" "$ID" >/dev/null \
+    && echo "Installed, opened and paired with $SERVER." || echo "Installed, but it couldn't be opened to pair. Unlock the phone and run this again."
 else
-  echo "Installed. Run scripts/install-mac.sh, then: driftd pair"
+  echo "Installed. Run scripts/install-server.sh, then this again to pair."
 fi

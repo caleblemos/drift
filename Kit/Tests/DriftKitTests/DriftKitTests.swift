@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(Network)
 import Network
+#endif
 import Testing
 @testable import DriftKit
 
@@ -173,16 +175,22 @@ private func answer(_ pieces: [(String, String, DriftKit.Category)]) -> Sorting.
 
 @Suite struct Linking {
     @Test func pairingSurvivesItsLink() throws {
-        let pairing = Pairing(key: Pairing.newKey(), hosts: ["mac.local", "100.1.2.3"], port: 4000)
+        let pairing = Pairing(key: Pairing.newKey(), hosts: ["home.example", "100.1.2.3"], port: 4000)
         #expect(Pairing(url: pairing.url) == pairing)
         #expect(Pairing(url: URL(string: "drift://pair?key=short&host=a")!) == nil)
     }
 
+    @Test func aMessageSaysHowLongItIs() {
+        #expect(Link.length(Link.framed(Data(count: 70_000)).prefix(4)) == 70_000)
+        #expect(Link.length(Data([0, 0, 0, 0])) == nil && Link.length(Data([0xFF, 0xFF, 0xFF, 0xFF])) == nil)
+    }
+
+    #if canImport(Network)
     @Test func onlyTheRightKeyGetsAnAnswer() async throws {
         let key = Pairing.newKey()
         let port = UInt16.random(in: 20000...50000)
         let listener = try Link.listen(key: key, port: port) { request in
-            Reply(server: "s", name: "Mac", rev: request.push.count, entries: request.push, more: false, waiting: 0)
+            Reply(server: "s", name: "server", rev: request.push.count, entries: request.push, more: false, waiting: 0)
         }
         defer { listener.cancel() }
         try await Task.sleep(for: .milliseconds(200))
@@ -195,6 +203,7 @@ private func answer(_ pieces: [(String, String, DriftKit.Category)]) -> Sorting.
             try await Link.send(Request(profile: Profile()), to: Pairing(key: Pairing.newKey(), hosts: ["127.0.0.1"], port: port))
         }
     }
+    #endif
 }
 
 @Suite struct Tides {

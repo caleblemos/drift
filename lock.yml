@@ -1,4 +1,4 @@
-# The app lock. Family Controls needs a paid Apple Developer team, and Xcode signed in to it the first time.
+# The app lock and the Screen Time numbers. Family Controls needs a paid Apple Developer team, and Xcode signed in to it the first time.
 targetTemplates:
   TideExtension:
     type: app-extension
@@ -12,6 +12,7 @@ targets:
       - target: DriftMonitor
       - target: DriftShield
       - target: DriftShieldAction
+      - target: DriftReport
     entitlements:
       path: App/Drift.entitlements
       properties:
@@ -74,3 +75,25 @@ targets:
           NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).TideShieldAction
     settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: $(DRIFT_ID).shieldaction } }
+  DriftReport:
+    type: extensionkit-extension
+    platform: iOS
+    dependencies:
+      - package: DriftKit
+        product: DriftKit
+    sources: [App/Extensions/Report, App/Report, App/Shared, App/Sources/Theme.swift, App/Sources/Pieces.swift]
+    entitlements:
+      path: App/Extensions/Report/Report.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.$(DRIFT_ID)]
+    info:
+      path: App/Extensions/Report/Info.plist
+      properties:
+        CFBundleDisplayName: Drift
+        DriftID: $(DRIFT_ID)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        EXAppExtensionAttributes:
+          EXExtensionPointIdentifier: com.apple.deviceactivityui.report-extension
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: $(DRIFT_ID).report } }

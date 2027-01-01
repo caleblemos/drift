@@ -1,11 +1,15 @@
 import Foundation
+#if canImport(SQLite3)
 import SQLite3
+#else
+import CSQLite
+#endif
 
 public struct StoreError: LocalizedError {
     public let errorDescription: String?
 }
 
-/// Entries in one SQLite file. The phone and the Mac use the same store: the phone reads `unsent`, the Mac reads `waiting`.
+/// Entries in one SQLite file. The phone and the server use the same store: the phone reads `unsent`, the server reads `waiting`.
 public final class Store: @unchecked Sendable {
     private var db: OpaquePointer?
     private let lock = NSRecursiveLock()
@@ -24,12 +28,6 @@ public final class Store: @unchecked Sendable {
             """)
         try run("CREATE INDEX IF NOT EXISTS entries_ends ON entries(ends)")
         try run("CREATE INDEX IF NOT EXISTS entries_rev ON entries(rev)")
-        try run("""
-            CREATE TABLE IF NOT EXISTS uses(device TEXT NOT NULL, app TEXT NOT NULL, starts REAL NOT NULL, ends REAL NOT NULL,
-                rev INTEGER NOT NULL, PRIMARY KEY(device, app, starts)) WITHOUT ROWID
-            """)
-        try run("CREATE INDEX IF NOT EXISTS uses_starts ON uses(starts)")
-        try run("CREATE INDEX IF NOT EXISTS uses_rev ON uses(rev)")
         try run("CREATE TABLE IF NOT EXISTS facts(name TEXT PRIMARY KEY, value BLOB NOT NULL)")
     }
 
@@ -94,7 +92,7 @@ public final class Store: @unchecked Sendable {
         try save(entry)
     }
 
-    /// Takes a sorted entry from the Mac unless this side changed it meanwhile. Returns whether it was taken.
+    /// Takes a sorted entry from the server unless this side changed it meanwhile. Returns whether it was taken.
     @discardableResult
     public func merge(_ entry: Entry) throws -> Bool {
         lock.lock(); defer { lock.unlock() }
@@ -108,54 +106,6 @@ public final class Store: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         guard let known = try self.entry(entry.id), known.version == entry.version, !known.deleted, !known.edited else { return }
         try save(entry)
-    }
-
-    // MARK: Screen Time
-
-    /// Ones already known change nothing, so a whole file can be handed over every time.
-    public func save(_ uses: [AppUse]) throws {
-        lock.lock(); defer { lock.unlock() }
-        try run("BEGIN IMMEDIATE")
-        do {
-            var next = try number("SELECT COALESCE(MAX(rev),0) FROM uses")
-            for use in uses {
-                next += 1
-                try run("""
-                    INSERT INTO uses VALUES(?,?,?,?,?) ON CONFLICT(device, app, starts) DO UPDATE SET ends=excluded.ends, rev=excluded.rev
-                    WHERE uses.ends<>excluded.ends
-                    """, use.device.rawValue, use.app, use.start.timeIntervalSince1970, use.end.timeIntervalSince1970, next)
-            }
-            try run("COMMIT")
-        } catch {
-            try? run("ROLLBACK")
-            throw error
-        }
-    }
-
-    public func uses(from start: Date, to end: Date) throws -> [AppUse] {
-        try uses("SELECT device, app, starts, ends, rev FROM uses WHERE ends>? AND starts<? ORDER BY starts", start.timeIntervalSince1970, end.timeIntervalSince1970).map(\.0)
-    }
-
-    public func uses(since rev: Int, limit: Int = 4000) throws -> (uses: [AppUse], rev: Int) {
-        let found = try uses("SELECT device, app, starts, ends, rev FROM uses WHERE rev>? ORDER BY rev LIMIT ?", rev, limit)
-        return (found.map(\.0), found.last?.1 ?? rev)
-    }
-
-    private func uses(_ sql: String, _ values: Any...) throws -> [(AppUse, Int)] {
-        lock.lock(); defer { lock.unlock() }
-        let row = try prepare(sql, values)
-        defer { sqlite3_finalize(row) }
-        var found = [(AppUse, Int)]()
-        while true {
-            switch sqlite3_step(row) {
-            case SQLITE_ROW:
-                guard let device = AppUse.Device(rawValue: String(cString: sqlite3_column_text(row, 0))) else { continue }
-                found.append((AppUse(device: device, app: String(cString: sqlite3_column_text(row, 1)), start: Date(timeIntervalSince1970: sqlite3_column_double(row, 2)),
-                                     end: Date(timeIntervalSince1970: sqlite3_column_double(row, 3))), Int(sqlite3_column_int64(row, 4))))
-            case SQLITE_DONE: return found
-            default: throw failure()
-            }
-        }
     }
 
     // MARK: Facts

@@ -36,7 +36,7 @@ public struct DayTotal: Hashable, Sendable, Identifiable {
     public var tracked: Bool { accounted >= 60 }
 }
 
-/// Everything the app shows about a stretch of days, worked out from sorted entries. It runs on the phone, so it needs no Mac.
+/// Everything the app shows about a stretch of days, worked out from sorted entries. It runs on the phone, so it needs no server.
 public struct Report: Sendable {
     public let profile: Profile
     public private(set) var days: [DayTotal] = []

@@ -11,6 +11,17 @@ jobs:
       - uses: actions/checkout@v7
       - name: Core tests
         run: swift test --package-path Kit
+  server:
+    runs-on: ubuntu-24.04
+    container: swift:6.3-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: apt-get update -q && apt-get install -yq libsqlite3-dev
+      - name: Core tests on Linux
+        run: swift test --package-path Kit
+      - name: Build the server's sorter
+        run: swift build --package-path Kit -c release --static-swift-stdlib --product driftd
   app:
     runs-on: macos-26
     timeout-minutes: 30
